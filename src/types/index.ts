@@ -38,3 +38,21 @@ export interface FinancialSummary {
   totalExpense: number
   balance: number
 }
+
+// Presupuesto mensual
+export interface MonthlyBudget {
+  id?: string
+  categoryId?: string // null o undefined = Presupuesto global total
+  monthYear: string   // 'YYYY-MM'
+  limitAmount: number // Límite en euros
+}
+
+// Datos calculados para estadísticas
+export interface CategoryExpenseStat {
+  categoryId: string
+  categoryName: string
+  color: string
+  icon: string
+  total: number
+  percentage: number
+}

@@ -1,16 +1,8 @@
 /**
  * Base de Datos Local con Dexie.js (IndexedDB)
- * 
- * Dexie proporciona una capa orientada a objetos sobre IndexedDB
- * con soporte nativo de TypeScript y consultas reactivas en tiempo real.
- * 
- * Almacena los datos en el propio dispositivo del usuario, permitiendo:
- * - Funcionamiento 100% offline sin conexión a internet
- * - Carga instantánea sin latencia de red
- * - Base sólida para la sincronización posterior con Supabase en la Fase 4
  */
 import Dexie, { type Table } from 'dexie'
-import type { Category, Transaction } from '../types'
+import type { Category, Transaction, MonthlyBudget } from '../types'
 
 // Categorías iniciales por defecto con iconos y colores representativos
 export const CATEGORIAS_DEFECTO: Category[] = [
@@ -36,15 +28,22 @@ export const CATEGORIAS_DEFECTO: Category[] = [
 export class SplitWalletDatabase extends Dexie {
   categories!: Table<Category, string>
   transactions!: Table<Transaction, string>
+  budgets!: Table<MonthlyBudget, string>
 
   constructor() {
     super('SplitWalletDB')
 
     // Esquema de la versión 1:
-    // Los campos listados son índices que permitirán búsquedas y filtros rápidos
     this.version(1).stores({
       categories: 'id, name, type',
       transactions: 'id, date, type, categoryId, paymentMethod, createdAt',
+    })
+
+    // Versión 2: añade presupuestos
+    this.version(2).stores({
+      categories: 'id, name, type',
+      transactions: 'id, date, type, categoryId, paymentMethod, createdAt',
+      budgets: 'id, monthYear, categoryId',
     })
   }
 }
