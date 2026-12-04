@@ -16,12 +16,21 @@
 
 @import "tailwindcss";
 
+/* Fuente incluida en la app (funciona sin conexión): DM Sans variable, licencia OFL */
+@font-face {
+  font-family: "DM Sans";
+  src: url("/fonts/DMSans.woff") format("woff");
+  font-weight: 100 1000;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* Variante dark: que la controle data-theme (permite elegir tema en Ajustes) */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme {
-  --font-display: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", system-ui, sans-serif;
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   --color-ink: #16193a;
   --color-mint: #14b88a;
@@ -125,15 +134,15 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    letter-spacing: -0.01em;
+    letter-spacing: -0.025em;
   }
 }
 
 /* ---------- Utilidades propias ---------- */
 @utility num {
   font-family: var(--font-display);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.025em;
 }
 
 @utility card {
@@ -243,10 +252,20 @@
 .anim-toast {
   animation: toast 0.25s ease-out;
 }
+@keyframes pagina {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.anim-pagina {
+  animation: pagina 0.25s ease-out;
+}
 @media (prefers-reduced-motion: reduce) {
   .anim-sheet,
   .anim-fade,
-  .anim-toast {
+  .anim-toast,
+  .anim-pagina {
     animation: none;
   }
   * {

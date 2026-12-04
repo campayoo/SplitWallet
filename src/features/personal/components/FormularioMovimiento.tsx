@@ -6,13 +6,13 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CreditCard, Banknote, Zap, ArrowRightLeft, Tag, Trash2, Repeat } from 'lucide-react'
+import { CreditCard, Banknote, Zap, ArrowRightLeft, Tag, Trash2, Repeat, Copy, Users, Undo2 } from 'lucide-react'
 import { db } from '../../../db'
-import { Sheet, Boton, Segmentado, Campo } from '../../../components/ui'
+import { Sheet, Boton, Segmentado, Campo, ChipEditando, Importe } from '../../../components/ui'
 import { avisar } from '../../../components/ui/feedback'
-import { IconoCategoria } from '../../../components/common/IconoCategoria'
+import { IconoCategoria, ChipCategoria } from '../../../components/common/IconoCategoria'
 import { leerImporte } from '../../../lib/dinero'
-import { hoyIso } from '../../../lib/fechas'
+import { fechaRelativa, hoyIso } from '../../../lib/fechas'
 import { useAjustes } from '../../../lib/ajustes'
 import { crearTransaccion, actualizarTransaccion, eliminarTransaccion } from '../services/transactionService'
 import { guardarRecurrente, siguienteFecha } from '../services/planService'
@@ -32,10 +32,11 @@ interface Props {
   abierto: boolean
   tipoInicial: TransactionType
   editar?: Transaction
+  fechaInicial?: string
   onCerrar: () => void
 }
 
-export function FormularioMovimiento({ abierto, tipoInicial, editar, onCerrar }: Props) {
+export function FormularioMovimiento({ abierto, tipoInicial, editar, fechaInicial, onCerrar }: Props) {
   const { moneda } = useAjustes()
   const categorias = useLiveQuery(() => db.categories.toArray(), []) ?? []
 
@@ -56,11 +57,11 @@ export function FormularioMovimiento({ abierto, tipoInicial, editar, onCerrar }:
     setImporte(editar ? String(editar.amount).replace('.', ',') : '')
     setCategoria(editar?.categoryId ?? '')
     setMetodo(editar?.paymentMethod ?? 'tarjeta')
-    setFecha(editar?.date ?? hoyIso())
+    setFecha(editar?.date ?? fechaInicial ?? hoyIso())
     setNota(editar?.note ?? '')
     setRepetir('')
     setError('')
-  }, [abierto, editar, tipoInicial])
+  }, [abierto, editar, tipoInicial, fechaInicial])
 
   const delTipo = useMemo(() => categorias.filter((c) => c.type === tipo), [categorias, tipo])
 
@@ -77,6 +78,36 @@ export function FormularioMovimiento({ abierto, tipoInicial, editar, onCerrar }:
   }, [categoria]) ?? []
 
   const color = tipo === 'gasto' ? 'var(--out)' : 'var(--in)'
+  const catOriginal = editar ? categorias.find((c) => c.id === editar.categoryId) : undefined
+
+  // ¿Ha cambiado algo respecto al original?
+  const cambios = editar
+    ? [
+        leerImporte(importe) !== editar.amount && 'importe',
+        tipo !== editar.type && 'tipo',
+        categoria !== editar.categoryId && 'categoría',
+        metodo !== editar.paymentMethod && 'pago',
+        fecha !== editar.date && 'fecha',
+        (nota.trim() || undefined) !== (editar.note || undefined) && 'concepto',
+      ].filter(Boolean)
+    : []
+
+  const restaurar = () => {
+    if (!editar) return
+    setTipo(editar.type)
+    setImporte(String(editar.amount).replace('.', ','))
+    setCategoria(editar.categoryId)
+    setMetodo(editar.paymentMethod)
+    setFecha(editar.date)
+    setNota(editar.note ?? '')
+  }
+
+  const duplicar = async () => {
+    if (!editar) return
+    await crearTransaccion({ amount: editar.amount, type: editar.type, categoryId: editar.categoryId, paymentMethod: editar.paymentMethod, date: hoyIso(), note: editar.note })
+    avisar('Duplicado con fecha de hoy')
+    onCerrar()
+  }
 
   const guardar = async () => {
     const valor = leerImporte(importe)
@@ -124,21 +155,68 @@ export function FormularioMovimiento({ abierto, tipoInicial, editar, onCerrar }:
     <Sheet
       abierto={abierto}
       onCerrar={onCerrar}
-      titulo={editar ? 'Editar movimiento' : tipo === 'gasto' ? 'Nuevo gasto' : 'Nuevo ingreso'}
+      titulo={editar ? (editar.type === 'gasto' ? 'Editar gasto' : 'Editar ingreso') : tipo === 'gasto' ? 'Nuevo gasto' : 'Nuevo ingreso'}
+      acento={editar ? 'var(--color-sun)' : undefined}
+      etiqueta={editar ? <ChipEditando /> : undefined}
       pie={
-        <div className="flex gap-2">
-          {editar && (
-            <Boton variante="peligro" onClick={borrar} aria-label="Eliminar movimiento" className="px-4">
-              <Trash2 size={18} />
-            </Boton>
-          )}
+        editar ? (
+          <div className="space-y-2.5">
+            <p className="text-[13px] text-center min-h-5" style={{ color: cambios.length ? 'var(--warn)' : 'var(--faint)' }}>
+              {cambios.length ? `Has cambiado: ${cambios.join(', ')}` : 'Sin cambios todavía'}
+            </p>
+            <div className="flex gap-2">
+              <Boton variante="peligro" onClick={borrar} aria-label="Eliminar movimiento" className="px-4">
+                <Trash2 size={18} />
+              </Boton>
+              <Boton variante="secundario" onClick={duplicar} aria-label="Duplicar con fecha de hoy" title="Duplicar con fecha de hoy" className="px-4">
+                <Copy size={18} />
+              </Boton>
+              <Boton variante="secundario" bloque onClick={guardar} disabled={guardando || cambios.length === 0} style={{ background: 'var(--color-sun)', color: '#2b1d00' }}>
+                Guardar cambios
+              </Boton>
+            </div>
+          </div>
+        ) : (
           <Boton bloque onClick={guardar} disabled={guardando}>
-            {editar ? 'Guardar cambios' : tipo === 'gasto' ? 'Guardar gasto' : 'Guardar ingreso'}
+            {tipo === 'gasto' ? 'Guardar gasto' : 'Guardar ingreso'}
           </Boton>
-        </div>
+        )
       }
     >
       <div className="space-y-5">
+        {/* En edición: el original, como un ticket, para saber de dónde partes */}
+        {editar && (
+          <div className="ticket ticket-claro" style={{ ['--corte' as string]: '50%', border: '1px solid var(--line)' }}>
+            <div className="flex items-center gap-3 px-4 py-3.5">
+              <ChipCategoria icono={catOriginal?.icon ?? 'CircleDot'} color={catOriginal?.color ?? '#64748B'} tam={40} />
+              <div className="flex-1 min-w-0">
+                <p className="text-[12px] font-semibold" style={{ color: 'var(--faint)' }}>
+                  Original
+                </p>
+                <p className="font-semibold truncate">{editar.note || catOriginal?.name}</p>
+                <p className="text-[12px] truncate" style={{ color: 'var(--muted)' }}>
+                  <span className="capitalize">{fechaRelativa(editar.date)}</span>, apuntado {new Date(editar.createdAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} a las{' '}
+                  {new Date(editar.createdAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
+                </p>
+              </div>
+              <div className="text-right shrink-0">
+                <Importe valor={editar.type === 'gasto' ? -editar.amount : editar.amount} tono={editar.type === 'ingreso' ? 'in' : undefined} signo className="font-extrabold" />
+                {cambios.length > 0 && (
+                  <button onClick={restaurar} className="flex items-center gap-1 text-[12px] font-semibold mt-1 ml-auto" style={{ color: 'var(--warn)' }}>
+                    <Undo2 size={13} /> Restaurar
+                  </button>
+                )}
+              </div>
+            </div>
+            {(editar.recurringId || editar.groupExpenseId) && (
+              <p className="flex items-center gap-1.5 px-4 pb-3 text-[12px]" style={{ color: 'var(--muted)' }}>
+                {editar.recurringId ? <Repeat size={13} /> : <Users size={13} />}
+                {editar.recurringId ? 'Lo apuntó un movimiento recurrente. Cambiarlo aquí no cambia los próximos.' : 'Es tu parte de un gasto de grupo. El grupo no cambia.'}
+              </p>
+            )}
+          </div>
+        )}
+
         <Segmentado
           etiqueta="Tipo de movimiento"
           valor={tipo}

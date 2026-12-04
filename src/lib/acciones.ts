@@ -7,7 +7,7 @@ import type { GroupExpense, Transaction, TransactionType } from '../types'
 
 export type Hoja =
   | { tipo: 'menu' }
-  | { tipo: 'movimiento'; movimiento: TransactionType; editar?: Transaction }
+  | { tipo: 'movimiento'; movimiento: TransactionType; editar?: Transaction; fecha?: string }
   | { tipo: 'gastoGrupo'; grupoId?: string; editar?: GroupExpense }
   | null
 

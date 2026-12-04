@@ -5,6 +5,7 @@
  */
 import { db, inicializarDatosDefecto } from '../../../db'
 import { dinero } from '../../../lib/dinero'
+import { avisar } from '../../../components/ui/feedback'
 import { fechaRelativa } from '../../../lib/fechas'
 import type { Transaction, TransactionType, FinancialSummary, Category } from '../../../types'
 
@@ -93,4 +94,14 @@ export function formatearMoneda(cantidad: number): string {
 /** "Hoy", "Ayer" o fecha corta en español (en hora local) */
 export function formatearFechaRelativa(fechaIso: string): string {
   return fechaRelativa(fechaIso)
+}
+
+/** Borra un movimiento mostrando un aviso con "Deshacer" */
+export async function borrarConDeshacer(t: Transaction): Promise<void> {
+  if (!t.id) return
+  const copia = { ...t }
+  await db.transactions.delete(t.id)
+  avisar('Movimiento eliminado', () => {
+    db.transactions.add(copia)
+  })
 }

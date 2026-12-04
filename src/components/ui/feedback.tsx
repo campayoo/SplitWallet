@@ -5,6 +5,7 @@
 import { useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { Boton } from './index'
+import { vibrar } from '../../lib/efectos'
 
 // ---------- Toasts ----------
 interface Aviso {
@@ -22,6 +23,7 @@ const suscribir = (f: () => void) => {
 }
 
 export function avisar(texto: string, deshacer?: () => void): void {
+  vibrar()
   const id = Date.now() + Math.random()
   avisos = [...avisos.slice(-1), { id, texto, deshacer }]
   emitir()

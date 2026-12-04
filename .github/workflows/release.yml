@@ -1,0 +1,31 @@
+# Al subir una etiqueta de versión (git tag v2.0.0 && git push origin v2.0.0)
+# se publica una «Release» en GitHub con SplitWallet.html para descargar.
+# (subir-a-github.bat lo hace por ti si contestas S a «¿Publicar versión?»)
+name: Versión descargable
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build:descargable
+      - name: Crear la release con el archivo descargable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/SplitWallet.html \
+            --title "SplitWallet $GITHUB_REF_NAME" \
+            --notes "Descarga **SplitWallet.html** y ábrelo con doble clic en Chrome, Edge o Firefox: funciona sin internet. Para instalarla en el móvil: https://split-wallet-ten.vercel.app · Guía: https://campayoo.github.io/SplitWallet/" \
+            --generate-notes

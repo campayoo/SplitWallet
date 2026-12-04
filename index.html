@@ -16,6 +16,7 @@
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="/icons/icon-192x192.png" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="preload" href="/fonts/DMSans.woff" as="font" type="font/woff" crossorigin />
     
     <!-- === META TAGS ESPECÍFICOS PARA iOS (Safari) === -->
     
@@ -43,6 +44,54 @@
     <meta name="description" content="Controla tus gastos y divide cuentas con amigos. Funciona sin conexión." />
   </head>
   <body>
+    <!-- Pantalla de carga: se pinta antes de que cargue el JavaScript.
+         El ticket se parte en dos y la app la quita al arrancar (main.tsx). -->
+    <div id="carga" role="status" aria-label="Cargando SplitWallet">
+      <svg class="carga-logo" viewBox="0 0 512 512" aria-hidden="true">
+        <defs>
+          <mask id="cm"><rect width="512" height="512" fill="#fff"/><circle cx="256" cy="148" r="20" fill="#000"/><circle cx="256" cy="364" r="20" fill="#000"/></mask>
+          <clipPath id="ci"><rect width="250" height="512"/></clipPath>
+          <clipPath id="cd"><rect x="262" width="250" height="512"/></clipPath>
+        </defs>
+        <rect width="512" height="512" rx="116" fill="#16193A"/>
+        <g transform="translate(256 256) scale(1.14) translate(-268 -256)">
+          <g mask="url(#cm)"><rect x="112" y="148" width="288" height="216" rx="34" fill="#14B88A" clip-path="url(#ci)"/></g>
+          <g class="carga-der"><g mask="url(#cm)" clip-path="url(#cd)">
+            <rect x="112" y="148" width="288" height="216" rx="34" fill="#F4F6FF"/>
+            <rect x="296" y="214" width="70" height="14" rx="7" fill="#16193A" opacity=".22"/>
+            <rect x="296" y="248" width="50" height="14" rx="7" fill="#16193A" opacity=".22"/>
+            <rect x="296" y="282" width="70" height="14" rx="7" fill="#16193A" opacity=".22"/>
+          </g></g>
+          <line x1="256" y1="176" x2="256" y2="336" stroke="#F4F6FF" stroke-width="5" stroke-dasharray="12 12" stroke-linecap="round" opacity=".35"/>
+        </g>
+      </svg>
+      <p class="carga-nombre">SplitWallet</p>
+      <span class="carga-barra"><i></i></span>
+    </div>
+    <style>
+      #carga { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+        background: #f2f4f8; color: #16193a; font-family: "DM Sans", system-ui, sans-serif; transition: opacity .35s ease, visibility .35s; }
+      [data-theme="dark"] #carga { background: #0e1024; color: #eef0fa; }
+      #carga.fuera { opacity: 0; visibility: hidden; }
+      .carga-logo { width: 96px; height: 96px; border-radius: 26px; box-shadow: 0 18px 40px -16px rgba(22,25,58,.5); animation: carga-entra .5s cubic-bezier(.2,.9,.25,1) both; }
+      .carga-der { transform-box: view-box; transform-origin: 262px 364px; animation: carga-parte .7s .25s cubic-bezier(.3,1.4,.4,1) both; }
+      .carga-nombre { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -.02em; animation: carga-sube .5s .15s ease-out both; }
+      .carga-barra { width: 64px; height: 4px; border-radius: 4px; background: rgba(127,133,170,.25); overflow: hidden; }
+      .carga-barra i { display: block; width: 40%; height: 100%; border-radius: 4px; background: #14b88a; animation: carga-barra 1s ease-in-out infinite; }
+      @keyframes carga-entra { from { transform: scale(.8); opacity: 0 } }
+      @keyframes carga-parte { from { transform: none } to { transform: rotate(9deg) translate(10px,-6px) } }
+      @keyframes carga-sube { from { transform: translateY(8px); opacity: 0 } }
+      @keyframes carga-barra { from { transform: translateX(-100%) } to { transform: translateX(250%) } }
+      @media (prefers-reduced-motion: reduce) { #carga *, #carga { animation: none !important; transition: none !important; } .carga-der { transform: rotate(9deg) translate(10px,-6px); } }
+    </style>
+    <script>
+      // Aplica el tema guardado antes de pintar nada (evita el destello blanco en modo oscuro)
+      try {
+        var t = JSON.parse(localStorage.getItem('splitwallet:ajustes') || '{}').tema || 'sistema'
+        var oscuro = t === 'oscuro' || (t === 'sistema' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = oscuro ? 'dark' : 'light'
+      } catch (e) {}
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -11,13 +11,15 @@ import { CabeceraPagina } from '../../components/layout/AppLayout'
 import { claveMes, nombreMes, sumarMeses } from '../../lib/fechas'
 import { VistaMovimientos } from './components/VistaMovimientos'
 import { VistaAnalisis } from './components/VistaAnalisis'
+import { VistaCalendario } from './components/VistaCalendario'
 import { VistaPresupuestos } from './components/VistaPresupuestos'
 import { VistaRecurrentes } from './components/VistaRecurrentes'
 import { VistaHuchas } from './components/VistaHuchas'
 
 const VISTAS = [
   { id: 'movimientos', texto: 'Movimientos' },
-  { id: 'analisis', texto: 'Análisis' },
+  { id: 'calendario', texto: 'Calendario' },
+  { id: 'analisis', texto: 'Estadísticas' },
   { id: 'presupuestos', texto: 'Presupuestos' },
   { id: 'recurrentes', texto: 'Recurrentes' },
   { id: 'metas', texto: 'Huchas' },
@@ -44,7 +46,7 @@ export function PaginaPersonal() {
     setParams(n, { replace: true })
   }
 
-  const usaMes = vista === 'movimientos' || vista === 'analisis' || vista === 'presupuestos'
+  const usaMes = vista === 'movimientos' || vista === 'calendario' || vista === 'analisis' || vista === 'presupuestos'
   const esMesActual = claveMes(mes) === claveMes(new Date())
 
   return (
@@ -90,6 +92,7 @@ export function PaginaPersonal() {
       </nav>
 
       {vista === 'movimientos' && <VistaMovimientos mes={mes} />}
+      {vista === 'calendario' && <VistaCalendario mes={mes} />}
       {vista === 'analisis' && <VistaAnalisis mes={mes} />}
       {vista === 'presupuestos' && <VistaPresupuestos mes={mes} />}
       {vista === 'recurrentes' && <VistaRecurrentes />}

@@ -194,3 +194,13 @@ export function Avatar({ nombre, tam = 36, borde }: { nombre: string; tam?: numb
     </span>
   )
 }
+
+// ---------- Chip "Editando" ----------
+export function ChipEditando() {
+  return (
+    <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[12px] font-bold" style={{ background: 'color-mix(in srgb, var(--color-sun) 22%, transparent)', color: 'var(--warn)' }}>
+      <span className="w-1.5 h-1.5 rounded-full" style={{ background: 'var(--color-sun)' }} />
+      Editando
+    </span>
+  )
+}

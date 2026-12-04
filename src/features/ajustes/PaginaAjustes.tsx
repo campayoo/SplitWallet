@@ -3,7 +3,7 @@
  */
 import { useRef, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Download, Upload, Trash2, Smartphone, Sparkles, ChevronRight, Code, Share, SquarePlus } from 'lucide-react'
+import { Download, Upload, Trash2, Smartphone, Sparkles, ChevronRight, Code, Share, SquarePlus, BookOpen } from 'lucide-react'
 import { db } from '../../db'
 import { CabeceraPagina } from '../../components/layout/AppLayout'
 import { Logo } from '../../components/layout/BarraNavegacion'
@@ -13,6 +13,9 @@ import { guardarAjustes, useAjustes, type Tema } from '../../lib/ajustes'
 import { exportarCopia, importarCopia, borrarTodo } from '../../lib/copia'
 import { cargarEjemplo } from '../../lib/ejemplo'
 import { esIOS, estaInstalada, instalar, usePuedeInstalar } from '../../lib/instalar'
+
+const URL_APP = 'https://split-wallet-ten.vercel.app'
+const URL_GUIA = 'https://campayoo.github.io/SplitWallet/'
 
 const MONEDAS = [
   { id: 'EUR', texto: 'Euro (€)' },
@@ -92,7 +95,16 @@ export function PaginaAjustes() {
       </Grupo>
 
       <Grupo titulo="App en el móvil">
-        {instalada ? (
+        {location.protocol === 'file:' ? (
+          <div className="p-4 space-y-3">
+            <p style={{ color: 'var(--muted)' }}>Estás usando la versión descargable, que funciona sin internet desde este archivo. Para tenerla como app en el móvil, ábrela desde la web.</p>
+            <a href={URL_APP} target="_blank" rel="noreferrer" className="block">
+              <Boton bloque variante="secundario">
+                Abrir la web
+              </Boton>
+            </a>
+          </div>
+        ) : instalada ? (
           <Fila titulo="Instalada" detalle="Estás usando SplitWallet como app" icono={<Smartphone size={20} />} />
         ) : puedeInstalar ? (
           <div className="p-4 space-y-3">
@@ -142,9 +154,14 @@ export function PaginaAjustes() {
         <p className="text-sm" style={{ color: 'var(--muted)' }}>
           Hecho por Pablo Campayo Viñes · 2º DAM
         </p>
-        <a href="https://github.com/campayoo/SplitWallet" target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-sm font-semibold min-h-10" style={{ color: 'var(--in)' }}>
-          <Code size={16} /> Código en GitHub
-        </a>
+        <div className="flex gap-5">
+          <a href={URL_GUIA} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-sm font-semibold min-h-10" style={{ color: 'var(--in)' }}>
+            <BookOpen size={16} /> Guía de uso
+          </a>
+          <a href="https://github.com/campayoo/SplitWallet" target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-sm font-semibold min-h-10" style={{ color: 'var(--in)' }}>
+            <Code size={16} /> Código en GitHub
+          </a>
+        </div>
       </div>
     </div>
   )

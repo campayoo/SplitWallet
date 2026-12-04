@@ -44,6 +44,7 @@ export function HojasGlobales() {
         abierto={hoja?.tipo === 'movimiento'}
         tipoInicial={hoja?.tipo === 'movimiento' ? hoja.movimiento : 'gasto'}
         editar={hoja?.tipo === 'movimiento' ? hoja.editar : undefined}
+        fechaInicial={hoja?.tipo === 'movimiento' ? hoja.fecha : undefined}
         onCerrar={cerrarHoja}
       />
 

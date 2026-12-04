@@ -21,6 +21,10 @@ import { calcularResumen } from '../personal/services/transactionService'
 import { calcularSaldos } from '../groups/services/groupService'
 import { FilaMovimiento } from '../personal/components/FilaMovimiento'
 import { ChipCategoria } from '../../components/common/IconoCategoria'
+import { Deslizable } from '../../components/ui/Deslizable'
+import { borrarConDeshacer } from '../personal/services/transactionService'
+import { useContador } from '../../lib/efectos'
+import { RitmoGasto } from './RitmoGasto'
 import type { Category } from '../../types'
 
 export function PaginaInicio() {
@@ -29,10 +33,12 @@ export function PaginaInicio() {
   const ahora = new Date()
   const mes = claveMes(ahora)
 
-  const movimientos = useLiveQuery(() => db.transactions.toArray(), []) ?? []
+  const movimientosCrudos = useLiveQuery(() => db.transactions.toArray(), [])
+  const movimientos = useMemo(() => movimientosCrudos ?? [], [movimientosCrudos])
   const categorias = useLiveQuery(() => db.categories.toArray(), []) ?? []
   const presupuesto = useLiveQuery(() => db.budgets.where('monthYear').equals(mes).filter((b) => !b.categoryId).first(), [mes])
-  const grupos = useLiveQuery(() => db.groups.filter((g) => !g.archived).toArray(), []) ?? []
+  const gruposCrudos = useLiveQuery(() => db.groups.filter((g) => !g.archived).toArray(), [])
+  const grupos = useMemo(() => gruposCrudos ?? [], [gruposCrudos])
   const gastosGrupo = useLiveQuery(() => db.groupExpenses.toArray(), []) ?? []
   const recurrentes = useLiveQuery(() => db.recurring.filter((r) => r.active).sortBy('nextDate'), []) ?? []
   const metas = useLiveQuery(() => db.goals.orderBy('createdAt').toArray(), []) ?? []
@@ -63,7 +69,9 @@ export function PaginaInicio() {
   const quedan = redondear(limite - resumen.totalExpense)
   const dias = diasRestantesMes(ahora)
   const proximos = recurrentes.slice(0, 3)
-  const vacio = movimientos.length === 0 && grupos.length === 0
+  const cargado = movimientosCrudos !== undefined && gruposCrudos !== undefined
+  const vacio = cargado && movimientos.length === 0 && grupos.length === 0
+  const grande = useContador(limite > 0 ? Math.abs(quedan) : resumen.balance)
 
   const saludo = ahora.getHours() < 14 ? 'Buenos días' : ahora.getHours() < 21 ? 'Buenas tardes' : 'Buenas noches'
   const fechaLarga = ahora.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -104,24 +112,21 @@ export function PaginaInicio() {
                   className="num text-[44px] leading-[1.05] font-extrabold mt-1"
                   style={{ color: limite > 0 && quedan < 0 ? '#ff8a8f' : '#5ff0c0' }}
                 >
-                  {ocultarImportes ? '•••,•• €' : dinero(limite > 0 ? Math.abs(quedan) : resumen.balance)}
+                  {ocultarImportes ? '•••,•• €' : dinero(grande)}
                 </p>
-                {limite > 0 && (
+                {(limite > 0 || resumen.totalExpense > 0) && (
                   <div className="mt-4 space-y-2">
-                    <div className="h-2 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,.12)' }}>
-                      <div
-                        className="h-full rounded-full transition-[width] duration-700"
-                        style={{
-                          width: `${Math.min(100, (resumen.totalExpense / limite) * 100)}%`,
-                          background: quedan < 0 ? '#ff8a8f' : resumen.totalExpense / limite > 0.8 ? '#F5B82E' : '#5ff0c0',
-                        }}
-                      />
+                    <RitmoGasto movimientos={delMes} limite={limite} fecha={ahora} />
+                    <div className="flex justify-between text-[13px]" style={{ color: 'var(--ticket-muted)' }}>
+                      <span>Día 1</span>
+                      {limite > 0 && quedan > 0 && !ocultarImportes ? (
+                        <span>
+                          Unos <b className="text-[var(--ticket-text)]">{dinero(quedan / dias, { decimales: 0 })}</b> al día durante {dias} {dias === 1 ? 'día' : 'días'}
+                        </span>
+                      ) : (
+                        <span>Hoy</span>
+                      )}
                     </div>
-                    {quedan > 0 && !ocultarImportes && (
-                      <p className="text-sm" style={{ color: 'var(--ticket-muted)' }}>
-                        Unos {dinero(quedan / dias, { decimales: 0 })} al día durante {dias} {dias === 1 ? 'día' : 'días'}
-                      </p>
-                    )}
                   </div>
                 )}
               </div>
@@ -249,13 +254,14 @@ export function PaginaInicio() {
               <TituloSeccion accion={<Enlace onClick={() => navigate('/personal')}>Ver todo</Enlace>}>Últimos movimientos</TituloSeccion>
               <div className="card p-1.5">
                 {ultimos.map((t) => (
-                  <FilaMovimiento
-                    key={t.id}
-                    movimiento={t}
-                    categoria={mapaCat.get(t.categoryId)}
-                    mostrarFecha={fechaRelativa(t.date)}
-                    onClick={() => abrirHoja({ tipo: 'movimiento', movimiento: t.type, editar: t })}
-                  />
+                  <Deslizable key={t.id} onEliminar={() => borrarConDeshacer(t)}>
+                    <FilaMovimiento
+                      movimiento={t}
+                      categoria={mapaCat.get(t.categoryId)}
+                      mostrarFecha={fechaRelativa(t.date)}
+                      onClick={() => abrirHoja({ tipo: 'movimiento', movimiento: t.type, editar: t })}
+                    />
+                  </Deslizable>
                 ))}
               </div>
             </section>

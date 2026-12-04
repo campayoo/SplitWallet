@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SplitWallet · Guía y documentación</title>
+  <meta name="description" content="SplitWallet: controla tus gastos y divide cuentas con amigos. Guía de uso, descarga e instalación en el móvil y documentación del código." />
+  <meta name="theme-color" content="#16193A" />
+  <meta property="og:title" content="SplitWallet · Cuentas claras, amistades largas" />
+  <meta property="og:description" content="App gratuita para tus gastos y los del grupo. Funciona sin conexión y se instala en el móvil." />
+  <meta property="og:image" content="img/escritorio.webp" />
+  <link rel="icon" href="img/icono.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="img/icono.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="estilo.css" />
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+
+  <header class="barra">
+    <a class="marca" href="#inicio" aria-label="SplitWallet, inicio">
+      <img src="img/icono.svg" alt="" width="34" height="34" />
+      SplitWallet
+    </a>
+    <button class="menu-movil" aria-expanded="false" aria-controls="nav" aria-label="Abrir menú">
+      <span></span><span></span>
+    </button>
+    <nav id="nav" aria-label="Secciones">
+      <a href="#funciones">Qué hace</a>
+      <a href="#descargar">Descargar</a>
+      <a href="#guia">Guía</a>
+      <a href="#reparto">Cómo reparte</a>
+      <a href="#codigo">Código</a>
+      <a class="nav-app" href="https://split-wallet-ten.vercel.app" target="_blank" rel="noopener">Abrir la app</a>
+    </nav>
+  </header>
+
+  <main id="contenido">
+    <!-- ============ PORTADA ============ -->
+    <section id="inicio" class="portada">
+      <div class="portada-texto">
+        <p class="sobre">App gratuita para el móvil y el ordenador</p>
+        <h1>Cuentas claras, amistades largas.</h1>
+        <p class="entradilla">
+          SplitWallet apunta tus gastos, te avisa antes de pasarte del presupuesto y, cuando pagas con amigos,
+          calcula quién debe a quién con el mínimo de Bizums.
+        </p>
+        <div class="acciones">
+          <a class="b b-principal" href="#descargar">Descargar gratis</a>
+          <a class="b b-borde" href="https://split-wallet-ten.vercel.app" target="_blank" rel="noopener">Probar en el navegador</a>
+        </div>
+        <ul class="datos">
+          <li><strong>Sin cuentas</strong> ni registro</li>
+          <li><strong>Sin conexión</strong>, todo en tu móvil</li>
+          <li><strong>Android, iPhone</strong> y ordenador</li>
+        </ul>
+      </div>
+
+      <!-- El ticket que se reparte: la animación principal de la página -->
+      <div class="escena" aria-hidden="true">
+        <div class="movil movil-portada">
+          <img src="img/inicio.webp" alt="" width="600" height="1299" />
+        </div>
+        <div class="recibo" id="recibo">
+          <div class="recibo-cabeza">
+            <span class="recibo-emoji">🍕</span>
+            <div>
+              <p class="recibo-titulo">Cena en Sliema</p>
+              <p class="recibo-sub">Pagó Marc</p>
+            </div>
+            <p class="recibo-total">96,00 €</p>
+          </div>
+          <div class="trozo" style="--i:0"><span>Pablo</span><b>24,00 €</b></div>
+          <div class="trozo" style="--i:1"><span>Marc</span><b>24,00 €</b></div>
+          <div class="trozo" style="--i:2"><span>Lucía</span><b>24,00 €</b></div>
+          <div class="trozo" style="--i:3"><span>Sergio</span><b>24,00 €</b></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ FUNCIONES ============ -->
+    <section id="funciones" class="seccion">
+      <div class="cabeza-seccion">
+        <h2>Lo tuyo y lo del grupo, en la misma app</h2>
+        <p>Casi todas las apps hacen una de las dos cosas. SplitWallet hace ambas y las conecta: tu parte de la cena con amigos puede pasar sola a tus gastos del mes.</p>
+      </div>
+
+      <article class="funcion">
+        <div class="funcion-texto">
+          <h3>Tus finanzas, sin hojas de cálculo</h3>
+          <p>Apunta un gasto en dos toques con el botón <span class="tecla">+</span>. La pantalla de inicio te dice cuánto te queda del presupuesto y cuánto puedes gastar al día hasta final de mes.</p>
+          <ul class="lista">
+            <li>Categorías con icono y color que puedes crear y editar</li>
+            <li>Buscador, filtros y exportación a CSV para Excel</li>
+            <li>Gráficas por categoría, evolución de 6 meses y previsión de fin de mes</li>
+            <li>Presupuesto global y por categoría, con aviso al llegar al 80 %</li>
+          </ul>
+        </div>
+        <div class="pareja">
+          <figure class="movil"><img src="img/movimientos.webp" alt="Lista de movimientos del mes agrupados por día" loading="lazy" width="600" height="1299" /></figure>
+          <figure class="movil movil-atras"><img src="img/analisis.webp" alt="Análisis con gráfico circular de gastos por categoría" loading="lazy" width="600" height="1299" /></figure>
+        </div>
+      </article>
+
+      <article class="funcion funcion-invertida">
+        <div class="funcion-texto">
+          <h3>Grupos para viajes, piso o cenas</h3>
+          <p>Crea un grupo, apunta quién paga cada cosa y cómo se reparte. La app lleva las cuentas de todos y te propone el mínimo de pagos para quedar en paz.</p>
+          <ul class="lista">
+            <li>Reparto a partes iguales, por importes exactos o por partes</li>
+            <li>Saldo de cada persona en una barra: quién pone y quién debe</li>
+            <li>Botón «Saldar» cuando alguien hace el Bizum</li>
+            <li>Resumen listo para pegar en WhatsApp</li>
+          </ul>
+        </div>
+        <div class="pareja">
+          <figure class="movil"><img src="img/grupo.webp" alt="Detalle de un grupo con el saldo en forma de ticket" loading="lazy" width="600" height="1299" /></figure>
+          <figure class="movil movil-atras"><img src="img/gasto-compartido.webp" alt="Formulario para añadir un gasto compartido" loading="lazy" width="600" height="1299" /></figure>
+        </div>
+      </article>
+
+      <article class="funcion">
+        <div class="funcion-texto">
+          <h3>Lo que se repite, se apunta solo</h3>
+          <p>La nómina, el alquiler o Netflix se registran el día que toca. Y para ahorrar con un objetivo, las huchas te dicen cuánto apartar cada mes para llegar a tiempo.</p>
+          <ul class="lista">
+            <li>Movimientos semanales, mensuales o anuales</li>
+            <li>Huchas con fecha límite, meter y sacar dinero</li>
+            <li>Tema claro y oscuro, y botón para ocultar los importes</li>
+            <li>Copia de seguridad para pasar tus datos a otro móvil</li>
+          </ul>
+        </div>
+        <div class="pareja">
+          <figure class="movil"><img src="img/huchas.webp" alt="Huchas de ahorro con barra de progreso" loading="lazy" width="600" height="1299" /></figure>
+          <figure class="movil movil-atras"><img src="img/inicio-oscuro.webp" alt="Pantalla de inicio en modo oscuro" loading="lazy" width="600" height="1299" /></figure>
+        </div>
+      </article>
+    </section>
+
+    <!-- ============ DESCARGAR ============ -->
+    <section id="descargar" class="seccion seccion-tinta">
+      <div class="cabeza-seccion">
+        <h2>Descárgala en tu dispositivo</h2>
+        <p>Es una app web instalable: no pasa por la tienda de apps, pesa muy poco y se actualiza sola. Elige dónde la quieres.</p>
+      </div>
+
+      <div class="plataformas" role="tablist" aria-label="Elige tu dispositivo">
+        <button role="tab" id="t-android" aria-controls="p-android" aria-selected="true">Android</button>
+        <button role="tab" id="t-iphone" aria-controls="p-iphone" aria-selected="false">iPhone</button>
+        <button role="tab" id="t-pc" aria-controls="p-pc" aria-selected="false">Ordenador</button>
+        <button role="tab" id="t-archivo" aria-controls="p-archivo" aria-selected="false">Sin internet</button>
+      </div>
+
+      <div class="paneles">
+        <div class="panel" role="tabpanel" id="p-android" aria-labelledby="t-android">
+          <ol class="pasos-instalar">
+            <li>Abre <a href="https://split-wallet-ten.vercel.app" target="_blank" rel="noopener">split-wallet-ten.vercel.app</a> en <strong>Chrome</strong>.</li>
+            <li>Pulsa <strong>Instalar app</strong> en el aviso de la pantalla de inicio, o en el menú <span class="tecla">⋮</span> elige <strong>Instalar aplicación</strong>.</li>
+            <li>Ya la tienes con su icono. Mantén pulsado el icono para los accesos directos: <em>Nuevo gasto</em>, <em>Nuevo ingreso</em> y <em>Gasto compartido</em>.</li>
+          </ol>
+          <a class="b b-menta" href="https://split-wallet-ten.vercel.app" target="_blank" rel="noopener">Abrir en el móvil</a>
+        </div>
+        <div class="panel" role="tabpanel" id="p-iphone" aria-labelledby="t-iphone" hidden>
+          <ol class="pasos-instalar">
+            <li>Abre <a href="https://split-wallet-ten.vercel.app" target="_blank" rel="noopener">split-wallet-ten.vercel.app</a> en <strong>Safari</strong> (en otros navegadores de iPhone no aparece la opción).</li>
+            <li>Pulsa el botón <strong>Compartir</strong>, el cuadrado con la flecha hacia arriba.</li>
+            <li>Baja y elige <strong>Añadir a pantalla de inicio</strong>. Se abrirá a pantalla completa, como cualquier app.</li>
+          </ol>
+          <a class="b b-menta" href="https://split-wallet-ten.vercel.app" target="_blank" rel="noopener">Abrir en Safari</a>
+        </div>
+        <div class="panel" role="tabpanel" id="p-pc" aria-labelledby="t-pc" hidden>
+          <ol class="pasos-instalar">
+            <li>Abre la app en <strong>Chrome</strong> o <strong>Edge</strong>.</li>
+            <li>Pulsa el icono de instalar que aparece a la derecha de la barra de direcciones, o ve a <strong>Ajustes de SplitWallet → Instalar</strong>.</li>
+            <li>Se abrirá en su propia ventana y tendrás un acceso directo en el escritorio y en el menú Inicio.</li>
+          </ol>
+          <a class="b b-menta" href="https://split-wallet-ten.vercel.app" target="_blank" rel="noopener">Abrir la app</a>
+        </div>
+        <div class="panel" role="tabpanel" id="p-archivo" aria-labelledby="t-archivo" hidden>
+          <p class="panel-intro">Un único archivo <code>SplitWallet.html</code> con la app entera. Se abre con doble clic en Chrome, Edge o Firefox, sin instalar nada y sin conexión. Ideal para un ordenador del instituto o para llevarla en un USB.</p>
+          <a class="b b-menta" href="SplitWallet.html" download>Descargar SplitWallet.html</a>
+          <p class="nota">Los datos se guardan en el navegador del ordenador donde lo abras. Para pasarlos a otro sitio usa <em>Ajustes → Exportar copia de seguridad</em>.</p>
+        </div>
+      </div>
+
+      <div class="compartir-enlace">
+        <span>¿Lo estás leyendo en el ordenador? Envíate el enlace al móvil:</span>
+        <button class="b b-pequeno" id="copiar" data-url="https://split-wallet-ten.vercel.app">Copiar enlace</button>
+      </div>
+    </section>
+
+    <!-- ============ GUÍA ============ -->
+    <section id="guia" class="seccion">
+      <div class="cabeza-seccion">
+        <h2>Guía de uso</h2>
+        <p>Seis pasos para tenerlo todo controlado desde el primer día.</p>
+      </div>
+
+      <ol class="guia">
+        <li class="paso">
+          <div class="paso-texto">
+            <h3>Pon tu nombre y elige el tema</h3>
+            <p>En <strong>Ajustes</strong> escribe tu nombre (sale en el saludo y en tus grupos), elige tema claro, oscuro o automático, y la moneda. Si solo quieres curiosear, pulsa <strong>Probar con datos de ejemplo</strong>.</p>
+          </div>
+        </li>
+        <li class="paso">
+          <div class="paso-texto">
+            <h3>Apunta un gasto</h3>
+            <p>Pulsa <span class="tecla">+</span> → <strong>Gasto</strong>. Escribe el importe, toca la categoría y, si quieres, el concepto. Debajo aparecen los conceptos que ya has usado para no escribirlos otra vez. Para que algo se repita cada mes, cambia <strong>Repetir</strong>.</p>
+          </div>
+          <figure class="movil movil-mini"><img src="img/nuevo-gasto.webp" alt="Formulario de nuevo gasto con importe grande y categorías" loading="lazy" width="600" height="1299" /></figure>
+        </li>
+        <li class="paso">
+          <div class="paso-texto">
+            <h3>Fija un presupuesto</h3>
+            <p>En <strong>Personal → Presupuestos</strong> pon un límite para el mes y, si quieres, otro para las categorías que más se te van. La barra cambia a amarillo al 80 % y a rojo si te pasas. El mes siguiente puedes copiar los mismos límites con un toque.</p>
+          </div>
+          <figure class="movil movil-mini"><img src="img/presupuestos.webp" alt="Pantalla de presupuestos del mes" loading="lazy" width="600" height="1299" /></figure>
+        </li>
+        <li class="paso">
+          <div class="paso-texto">
+            <h3>Crea un grupo</h3>
+            <p>En <strong>Grupos → Nuevo</strong> ponle nombre e icono y añade a la gente. Puedes escribir varios nombres separados por comas: <code>Marc, Lucía, Sergio</code>. No hace falta que ellos tengan la app.</p>
+          </div>
+        </li>
+        <li class="paso">
+          <div class="paso-texto">
+            <h3>Apunta lo que paga cada uno</h3>
+            <p>Dentro del grupo pulsa <strong>Añadir gasto</strong>, elige quién pagó y cómo se reparte. <strong>Iguales</strong> divide entre los marcados; <strong>Importes</strong> te deja poner cuánto le toca a cada uno; <strong>Partes</strong> sirve cuando alguien se queda más noches o pide más.</p>
+          </div>
+        </li>
+        <li class="paso">
+          <div class="paso-texto">
+            <h3>Saldad las cuentas</h3>
+            <p>En la pestaña <strong>Saldos</strong> verás quién debe a quién. Cuando alguien haga el Bizum, pulsa <strong>Saldar</strong> y su saldo vuelve a cero. Con el botón de compartir mandas el resumen al grupo de WhatsApp.</p>
+          </div>
+          <figure class="movil movil-mini"><img src="img/saldos.webp" alt="Saldos del grupo y pagos para quedar en paz" loading="lazy" width="600" height="1299" /></figure>
+        </li>
+      </ol>
+
+      <div class="consejo">
+        <strong>Guarda una copia de vez en cuando.</strong>
+        Tus datos viven solo en tu dispositivo. Si borras el navegador o cambias de móvil, usa <em>Ajustes → Exportar copia de seguridad</em> y luego <em>Restaurar una copia</em> en el nuevo.
+      </div>
+    </section>
+
+    <!-- ============ SIMULADOR ============ -->
+    <section id="reparto" class="seccion seccion-papel">
+      <div class="cabeza-seccion">
+        <h2>Cómo calcula quién paga a quién</h2>
+        <p>Prueba aquí el mismo cálculo que hace la app. Escribe cuánto adelantó cada uno en un viaje y mira cuántos pagos hacen falta para quedar en paz.</p>
+      </div>
+
+      <div class="simulador">
+        <form class="sim-entrada" id="sim" aria-label="Lo que pagó cada persona">
+          <div class="sim-fila sim-cabecera"><span>Persona</span><span>Adelantó</span></div>
+          <div class="sim-fila"><input aria-label="Nombre 1" value="Pablo" /><input aria-label="Importe de la persona 1" inputmode="decimal" value="480" /></div>
+          <div class="sim-fila"><input aria-label="Nombre 2" value="Marc" /><input aria-label="Importe de la persona 2" inputmode="decimal" value="96" /></div>
+          <div class="sim-fila"><input aria-label="Nombre 3" value="Lucía" /><input aria-label="Importe de la persona 3" inputmode="decimal" value="60" /></div>
+          <div class="sim-fila"><input aria-label="Nombre 4" value="Sergio" /><input aria-label="Importe de la persona 4" inputmode="decimal" value="0" /></div>
+          <p class="sim-total" id="sim-total"></p>
+        </form>
+
+        <div class="sim-salida" aria-live="polite">
+          <h3 id="sim-titulo">Para quedar en paz</h3>
+          <div id="sim-pagos" class="sim-pagos"></div>
+          <p class="nota" id="sim-nota"></p>
+        </div>
+      </div>
+
+      <details class="explicacion">
+        <summary>¿Cómo funciona el algoritmo?</summary>
+        <ol>
+          <li>Se suma todo lo gastado y se calcula lo que le toca a cada uno.</li>
+          <li>El <strong>saldo</strong> de cada persona es lo que adelantó menos lo que le toca. Positivo: le deben. Negativo: debe.</li>
+          <li>Se ordenan deudores y acreedores de mayor a menor y se emparejan: el que más debe paga al que más le deben, todo lo que pueda. Se repite hasta que todos quedan a cero.</li>
+          <li>Con <em>n</em> personas nunca hacen falta más de <em>n − 1</em> pagos, en lugar de que cada uno pague a cada uno.</li>
+        </ol>
+        <p>Los importes se reparten en céntimos enteros, así que nunca se pierde ni se inventa un céntimo: 10 € entre tres son 3,34 + 3,33 + 3,33.</p>
+      </details>
+    </section>
+
+    <!-- ============ CÓDIGO ============ -->
+    <section id="codigo" class="seccion">
+      <div class="cabeza-seccion">
+        <h2>Documentación del código</h2>
+        <p>Para quien quiera ver cómo está hecha, ejecutarla en local o aprender de ella. El código completo está en <a href="https://github.com/campayoo/SplitWallet" target="_blank" rel="noopener">GitHub</a>.</p>
+      </div>
+
+      <div class="rejilla-codigo">
+        <div class="bloque">
+          <h3>Tecnologías</h3>
+          <dl class="stack">
+            <dt>Interfaz</dt><dd>React 19 + TypeScript</dd>
+            <dt>Compilación</dt><dd>Vite</dd>
+            <dt>Estilos</dt><dd>Tailwind CSS 4 y variables CSS para el tema</dd>
+            <dt>Datos</dt><dd>IndexedDB con Dexie.js (consultas en vivo con <code>useLiveQuery</code>)</dd>
+            <dt>Gráficas</dt><dd>Recharts</dd>
+            <dt>Navegación</dt><dd>React Router</dd>
+            <dt>Sin conexión</dt><dd>vite-plugin-pwa + Workbox</dd>
+            <dt>Tests</dt><dd>Vitest</dd>
+            <dt>Despliegue</dt><dd>Vercel (app) y GitHub Pages (esta web)</dd>
+          </dl>
+        </div>
+
+        <div class="bloque">
+          <h3>Ejecutarla en tu ordenador</h3>
+          <pre><code><span class="c"># instalar dependencias</span>
+npm install
+
+<span class="c"># servidor de desarrollo en http://localhost:5173</span>
+npm run dev
+
+<span class="c"># tests</span>
+npm test
+
+<span class="c"># build para producción (dist/)</span>
+npm run build
+
+<span class="c"># app en un solo archivo: dist/SplitWallet.html</span>
+npm run build:descargable</code></pre>
+        </div>
+      </div>
+
+      <div class="bloque">
+        <h3>Estructura de carpetas</h3>
+        <pre class="arbol"><code>src/
+├── App.tsx                 <span class="c">rutas, hojas globales y tareas de arranque</span>
+├── index.css               <span class="c">sistema visual: colores, tema oscuro y el ticket</span>
+├── sw.ts                   <span class="c">service worker (funciona sin conexión)</span>
+├── db/index.ts             <span class="c">base de datos Dexie, versiones y categorías por defecto</span>
+├── types/index.ts          <span class="c">modelo de datos</span>
+├── lib/                    <span class="c">utilidades sin interfaz</span>
+│   ├── ajustes.ts          <span class="c">nombre, tema, moneda (localStorage)</span>
+│   ├── dinero.ts · fechas.ts
+│   ├── copia.ts            <span class="c">exportar / restaurar copia JSON</span>
+│   └── instalar.ts         <span class="c">botón «Instalar» de la PWA</span>
+├── components/
+│   ├── ui/                 <span class="c">Sheet, Boton, Importe, avisos con «Deshacer»…</span>
+│   └── layout/             <span class="c">barra inferior con botón +, menú lateral</span>
+└── features/
+    ├── inicio/             <span class="c">pantalla de resumen</span>
+    ├── personal/           <span class="c">movimientos, análisis, presupuestos, recurrentes, huchas</span>
+    │   └── services/       <span class="c">lógica: transacciones, presupuestos, planes</span>
+    ├── groups/             <span class="c">grupos, gastos compartidos y saldos</span>
+    │   └── services/groupService.ts
+    └── ajustes/
+tests/                      <span class="c">tests de la lógica (Vitest)</span>
+tools/descargable.mjs       <span class="c">genera SplitWallet.html</span></code></pre>
+      </div>
+
+      <div class="bloque">
+        <h3>Modelo de datos</h3>
+        <p>Siete tablas en IndexedDB. Cada cambio de esquema es una versión nueva de Dexie con su migración, así nadie pierde datos al actualizar.</p>
+        <div class="tabla-envoltorio">
+          <table>
+            <thead><tr><th>Tabla</th><th>Qué guarda</th><th>Campos clave</th></tr></thead>
+            <tbody>
+              <tr><td><code>transactions</code></td><td>Gastos e ingresos personales</td><td><code>amount</code>, <code>type</code>, <code>categoryId</code>, <code>date</code>, <code>recurringId?</code>, <code>groupExpenseId?</code></td></tr>
+              <tr><td><code>categories</code></td><td>Categorías con icono y color</td><td><code>name</code>, <code>icon</code>, <code>color</code>, <code>type</code></td></tr>
+              <tr><td><code>budgets</code></td><td>Límites por mes, global o de una categoría</td><td><code>monthYear</code>, <code>categoryId?</code>, <code>limitAmount</code></td></tr>
+              <tr><td><code>recurring</code></td><td>Reglas que crean movimientos solos</td><td><code>frequency</code>, <code>nextDate</code>, <code>active</code></td></tr>
+              <tr><td><code>goals</code></td><td>Huchas de ahorro</td><td><code>target</code>, <code>saved</code>, <code>deadline?</code></td></tr>
+              <tr><td><code>groups</code></td><td>Grupos y sus personas</td><td><code>members[]</code>, <code>meId</code>, <code>archived?</code></td></tr>
+              <tr><td><code>groupExpenses</code></td><td>Gastos de grupo y pagos para saldar</td><td><code>paidBy</code>, <code>shares[]</code>, <code>splitMode</code>, <code>isSettlement?</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="rejilla-codigo">
+        <div class="bloque">
+          <h3>Simplificar deudas</h3>
+          <p>El corazón de los grupos, en <code>groupService.ts</code>. Recibe el saldo de cada persona y devuelve la lista mínima de pagos.</p>
+          <pre><code><span class="k">export function</span> simplificarDeudas(saldos) {
+  <span class="k">const</span> deudores = [...saldos].filter(([, v]) => v &lt; 0)
+    .map(([id, v]) => ({ id, v: -v })).sort(mayorPrimero)
+  <span class="k">const</span> acreedores = [...saldos].filter(([, v]) => v &gt; 0)
+    .map(([id, v]) => ({ id, v })).sort(mayorPrimero)
+
+  <span class="k">const</span> pagos = []
+  <span class="k">let</span> i = 0, j = 0
+  <span class="k">while</span> (i &lt; deudores.length &amp;&amp; j &lt; acreedores.length) {
+    <span class="k">const</span> cantidad = Math.min(deudores[i].v, acreedores[j].v)
+    pagos.push({ from: deudores[i].id, to: acreedores[j].id, amount: cantidad })
+    deudores[i].v -= cantidad
+    acreedores[j].v -= cantidad
+    <span class="k">if</span> (deudores[i].v === 0) i++
+    <span class="k">if</span> (acreedores[j].v === 0) j++
+  }
+  <span class="k">return</span> pagos
+}</code></pre>
+        </div>
+
+        <div class="bloque">
+          <h3>Decisiones de diseño</h3>
+          <ul class="lista">
+            <li><strong>Local primero.</strong> Sin servidor ni cuentas: los datos no salen del dispositivo y la app abre al instante, incluso en modo avión.</li>
+            <li><strong>Lógica separada de la interfaz.</strong> Los cálculos viven en <code>services/</code> como funciones puras y tienen tests; los componentes solo pintan.</li>
+            <li><strong>Céntimos enteros.</strong> Los repartos se hacen en céntimos para que la suma cuadre siempre.</li>
+            <li><strong>Fechas en hora local.</strong> <code>toISOString()</code> usa UTC y en España apuntaría los gastos de la medianoche en el día anterior.</li>
+            <li><strong>Deshacer en vez de preguntar.</strong> Borrar un movimiento muestra un aviso con «Deshacer»; solo se pide confirmación para lo que no tiene vuelta atrás.</li>
+            <li><strong>Accesible.</strong> Botones de 44 px o más, foco visible, etiquetas para lectores de pantalla y respeto a «reducir movimiento».</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="bloque">
+        <h3>Tests</h3>
+        <p>28 pruebas con Vitest sobre la lógica que mueve dinero: resumen del mes, estadísticas por categoría, reparto en céntimos, saldos que siempre suman cero, simplificación de deudas, fechas de los recurrentes (31 de enero → 28 de febrero) y ahorro mensual de las huchas.</p>
+      </div>
+    </section>
+
+    <!-- ============ PREGUNTAS ============ -->
+    <section id="preguntas" class="seccion seccion-papel">
+      <div class="cabeza-seccion"><h2>Preguntas frecuentes</h2></div>
+      <div class="faq">
+        <details><summary>¿Es gratis?</summary><p>Sí, del todo. No tiene anuncios, ni compras dentro, ni cuentas.</p></details>
+        <details><summary>¿Dónde se guardan mis datos?</summary><p>Solo en tu dispositivo, dentro del navegador (IndexedDB). No se envían a ningún servidor. Por eso conviene exportar una copia de seguridad de vez en cuando.</p></details>
+        <details><summary>¿Mis amigos tienen que tener la app?</summary><p>No. Tú llevas las cuentas del grupo y les mandas el resumen por WhatsApp con el botón de compartir.</p></details>
+        <details><summary>¿Se sincroniza entre mi móvil y mi ordenador?</summary><p>No automáticamente. Exporta la copia en un dispositivo y restáurala en el otro desde Ajustes.</p></details>
+        <details><summary>¿Funciona sin internet?</summary><p>Sí. Una vez instalada abre y funciona sin conexión. La versión <code>SplitWallet.html</code> también funciona sin internet desde el primer momento.</p></details>
+        <details><summary>¿Puedo usar otra moneda?</summary><p>Sí: euro, dólar, libra, franco suizo o peso mexicano, desde Ajustes.</p></details>
+      </div>
+    </section>
+
+    <section class="final">
+      <h2>¿Quién pagó la última cena?</h2>
+      <p>Ahora lo sabrás. Y tus amigos también.</p>
+      <div class="acciones">
+        <a class="b b-principal" href="#descargar">Descargar gratis</a>
+        <a class="b b-borde" href="https://github.com/campayoo/SplitWallet" target="_blank" rel="noopener">Ver el código</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <p>SplitWallet · Hecho por <a href="https://campayoo.github.io" target="_blank" rel="noopener">Pablo Campayo Viñes</a>, 2º DAM en el IES Abastos (València).</p>
+    <nav aria-label="Enlaces del pie">
+      <a href="https://split-wallet-ten.vercel.app" target="_blank" rel="noopener">App</a>
+      <a href="https://github.com/campayoo/SplitWallet" target="_blank" rel="noopener">GitHub</a>
+      <a href="#inicio">Arriba</a>
+    </nav>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

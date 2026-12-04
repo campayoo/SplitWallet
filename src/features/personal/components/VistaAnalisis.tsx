@@ -7,16 +7,17 @@
  */
 import { useMemo } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts'
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
 import { TrendingUp, TrendingDown, PieChart as IconoDonut } from 'lucide-react'
 import { db } from '../../../db'
 import { Importe, TituloSeccion, Vacio, Progreso } from '../../../components/ui'
 import { ChipCategoria } from '../../../components/common/IconoCategoria'
 import { useAjustes } from '../../../lib/ajustes'
-import { claveMes, diasRestantesMes, nombreMesCorto, sumarMeses } from '../../../lib/fechas'
+import { claveMes, diasRestantesMes, sumarMeses } from '../../../lib/fechas'
 import { dinero, redondear } from '../../../lib/dinero'
 import { calcularEstadisticasCategorias, compararConMesAnterior } from '../services/budgetService'
 import { calcularResumen } from '../services/transactionService'
+import { EstadisticasPeriodo } from './EstadisticasPeriodo'
 
 const NOMBRES_PAGO: Record<string, string> = { tarjeta: 'Tarjeta', efectivo: 'Efectivo', bizum: 'Bizum', transferencia: 'Transferencia', otro: 'Otro' }
 
@@ -40,16 +41,6 @@ export function VistaAnalisis({ mes }: { mes: Date }) {
   const variable = delMes.filter((t) => t.type === 'gasto' && !t.recurringId && !FIJAS.has(t.categoryId)).reduce((s, t) => s + t.amount, 0)
   const mediaDiaria = variable / Math.max(1, diasTranscurridos)
   const prevision = esActual && diasTranscurridos >= 5 ? redondear(totalGastos + mediaDiaria * (diasRestantesMes() - 1)) : null
-
-  const evolucion = useMemo(
-    () =>
-      Array.from({ length: 6 }, (_, i) => {
-        const m = sumarMeses(mes, i - 5)
-        const r = calcularResumen(movimientos.filter((t) => t.date.startsWith(claveMes(m))))
-        return { mes: nombreMesCorto(m), Ingresos: r.totalIncome, Gastos: r.totalExpense }
-      }),
-    [movimientos, mes],
-  )
 
   const porMetodo = useMemo(() => {
     const mapa = new Map<string, number>()
@@ -89,6 +80,8 @@ export function VistaAnalisis({ mes }: { mes: Date }) {
           )}
         </div>
       </div>
+
+      <EstadisticasPeriodo mes={mes} />
 
       {/* Por categoría */}
       <section>
@@ -138,31 +131,6 @@ export function VistaAnalisis({ mes }: { mes: Date }) {
             </ul>
           </div>
         )}
-      </section>
-
-      {/* Evolución */}
-      <section>
-        <TituloSeccion>Últimos 6 meses</TituloSeccion>
-        <div className="card p-3 pt-5 h-64">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={evolucion} barGap={3} margin={{ left: -12, right: 4 }}>
-              <CartesianGrid vertical={false} stroke="var(--line)" />
-              <XAxis dataKey="mes" tickLine={false} axisLine={false} tick={{ fill: 'var(--muted)', fontSize: 12 }} />
-              <YAxis tickLine={false} axisLine={false} tick={{ fill: 'var(--faint)', fontSize: 11 }} width={48} tickFormatter={(v) => dinero(Number(v), { decimales: 0 }).replace(/\s/g, '')} />
-              <Tooltip formatter={(v) => dinero(Number(v))} contentStyle={estiloTooltip} cursor={{ fill: 'var(--surface-2)' }} />
-              <Bar dataKey="Ingresos" fill="#14B88A" radius={[6, 6, 0, 0]} maxBarSize={22} isAnimationActive={false} />
-              <Bar dataKey="Gastos" fill="#F2545B" radius={[6, 6, 0, 0]} maxBarSize={22} isAnimationActive={false} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-        <div className="flex gap-4 justify-center mt-2 text-[13px]" style={{ color: 'var(--muted)' }}>
-          <span className="flex items-center gap-1.5">
-            <i className="w-2.5 h-2.5 rounded-full" style={{ background: '#14B88A' }} /> Ingresos
-          </span>
-          <span className="flex items-center gap-1.5">
-            <i className="w-2.5 h-2.5 rounded-full" style={{ background: '#F2545B' }} /> Gastos
-          </span>
-        </div>
       </section>
 
       {/* Método de pago y mayor gasto */}

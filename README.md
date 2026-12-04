@@ -4,6 +4,12 @@
 
 Proyecto desarrollado por **Pablo** como parte del portfolio para el ciclo formativo (SMR / DAM) y movilidad **Erasmus+**.
 
+| | |
+|---|---|
+| 📱 **App** (instalable en el móvil) | https://split-wallet-ten.vercel.app |
+| 📖 **Guía y documentación** | https://campayoo.github.io/SplitWallet/ |
+| ⬇️ **Versión descargable** (un solo archivo, sin internet) | [SplitWallet.html](https://campayoo.github.io/SplitWallet/SplitWallet.html) · [Releases](https://github.com/campayoo/SplitWallet/releases) |
+
 ---
 
 ## ✨ Qué hace (versión 2.0)
@@ -64,7 +70,16 @@ npm run dev
 # 3. Compilar para producción y verificar PWA
 npm run build
 npm run preview
+
+# 4. App en un solo archivo (dist/SplitWallet.html)
+npm run build:descargable
 ```
+
+### Subir cambios a GitHub
+Doble clic en **`subir-a-github.bat`**: comprueba que compila, hace el commit, sube a GitHub y, si quieres, publica una versión descargable.
+Vercel actualiza la app y GitHub Actions publica la web de guía (`docs/`).
+
+> Una sola vez: en GitHub, *Settings → Pages → Source: GitHub Actions*.
 
 ---
 

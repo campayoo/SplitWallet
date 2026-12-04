@@ -1,0 +1,54 @@
+# Publica la web de guía y documentación (docs/) en GitHub Pages cada vez que se sube algo a main.
+# Además compila la app en un solo archivo (SplitWallet.html) y lo deja descargable en la misma web.
+#
+# REQUISITO (una sola vez, desde la web de GitHub):
+#   Settings → Pages → Build and deployment → Source: «GitHub Actions».
+#
+# Resultado: https://campayoo.github.io/SplitWallet/
+#            https://campayoo.github.io/SplitWallet/SplitWallet.html  (versión descargable)
+name: Web de documentación
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build:descargable
+      - name: Montar la web (docs + app descargable)
+        run: |
+          mkdir -p _site
+          cp -r docs/. _site/
+          cp dist/SplitWallet.html _site/SplitWallet.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  publicar:
+    needs: construir
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - id: despliegue
+        uses: actions/deploy-pages@v4

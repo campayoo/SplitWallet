@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:descargable": "npm run build && node tools/descargable.mjs",
     "test": "vitest run",
     "lint": "oxlint",
     "preview": "vite preview"

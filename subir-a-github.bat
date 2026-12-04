@@ -41,6 +41,12 @@ if errorlevel 1 (
 for /f "delims=" %%b in ('git branch --show-current') do set "RAMA=%%b"
 if "%RAMA%"=="" set "RAMA=main"
 
+rem --- 3b. Colocar los workflows de GitHub Actions (web de guía y releases) ---
+if exist "tools\workflows\*.yml" (
+  if not exist ".github\workflows" mkdir ".github\workflows"
+  copy /Y "tools\workflows\*.yml" ".github\workflows\" >nul
+)
+
 rem --- 4. Comprobar que la app compila antes de subirla ---
 where npm >nul 2>nul
 if errorlevel 1 (
@@ -102,15 +108,33 @@ if errorlevel 1 (
   if errorlevel 1 goto :fin_error
 )
 
+rem --- 9. (Opcional) Publicar una versión descargable en GitHub Releases ---
+echo.
+set "VERSION="
+set /p "VERSION= ¿Publicar versión descargable? Escribe el número (ej. 2.0.0) o Enter para saltar: "
+if not "%VERSION%"=="" (
+  if /i not "%VERSION:~0,1%"=="v" set "VERSION=v%VERSION%"
+)
+if not "%VERSION%"=="" (
+  git tag %VERSION%
+  if errorlevel 1 (
+    echo  [!] La versión %VERSION% ya existe. Usa otro número la próxima vez.
+  ) else (
+    git push origin %VERSION%
+    echo  [OK] GitHub está creando la release %VERSION% con SplitWallet.html.
+  )
+)
+
 echo.
 echo  ==========================================
-echo    [OK] Subido. Vercel la publicará en 1-2 minutos:
-echo    https://split-wallet-ten.vercel.app
+echo    [OK] Subido. En 1-2 minutos estará en:
+echo    App:   https://split-wallet-ten.vercel.app
+echo    Guía:  https://campayoo.github.io/SplitWallet/
 echo  ==========================================
 echo.
 set "ABRIR="
-set /p "ABRIR= ¿Abrir la web en el navegador? (S/N): "
-if /i "%ABRIR%"=="S" start "" "https://split-wallet-ten.vercel.app"
+set /p "ABRIR= ¿Abrir la guía en el navegador? (S/N): "
+if /i "%ABRIR%"=="S" start "" "https://campayoo.github.io/SplitWallet/"
 goto :fin
 
 :fin_error

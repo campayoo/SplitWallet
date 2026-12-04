@@ -3,7 +3,7 @@
  * Rutas, hojas globales (botón +), avisos y tareas de arranque.
  */
 import { useEffect } from 'react'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, HashRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
 import { HojasGlobales } from './components/layout/HojasGlobales'
 import { Avisos, Confirmaciones, avisar } from './components/ui/feedback'
@@ -17,6 +17,10 @@ import { procesarRecurrentes } from './features/personal/services/planService'
 import { aplicarTema } from './lib/ajustes'
 import { abrirHoja } from './lib/acciones'
 
+// Abierta como archivo descargado (doble clic, file://) no hay servidor que
+// devuelva index.html en cada ruta: se usan rutas con # (#/personal).
+const Router = location.protocol === 'file:' ? HashRouter : BrowserRouter
+
 function App() {
   useEffect(() => {
     aplicarTema()
@@ -28,12 +32,13 @@ function App() {
 
     // Atajos del icono de la app (manifest shortcuts): /?accion=gasto
     const accion = new URLSearchParams(location.search).get('accion')
+    // (en la versión descargable no hay accesos directos del icono)
     if (accion === 'gasto' || accion === 'ingreso') abrirHoja({ tipo: 'movimiento', movimiento: accion })
     if (accion === 'grupo') abrirHoja({ tipo: 'gastoGrupo' })
   }, [])
 
   return (
-    <BrowserRouter>
+    <Router>
       <AppLayout>
         <Routes>
           <Route path="/" element={<PaginaInicio />} />
@@ -47,7 +52,7 @@ function App() {
       <HojasGlobales />
       <Avisos />
       <Confirmaciones />
-    </BrowserRouter>
+    </Router>
   )
 }
 

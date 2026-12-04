@@ -3,6 +3,7 @@
  * - BarraNavegacion: barra inferior en móvil con el botón "+" en el centro
  * - BarraLateral: menú lateral en escritorio
  */
+import { useId } from 'react'
 import { NavLink } from 'react-router-dom'
 import { House, ReceiptText, Users, Settings, Plus, type LucideIcon } from 'lucide-react'
 import { abrirHoja } from '../../lib/acciones'
@@ -19,12 +20,17 @@ function Pestana({ ruta, icono: Icono, etiqueta }: (typeof PESTANAS)[number]) {
     <NavLink
       to={ruta}
       end={ruta === '/'}
-      className="flex-1 flex flex-col items-center justify-center gap-1 min-h-12 text-[11px] font-semibold"
+      className="flex-1 flex flex-col items-center justify-center gap-0.5 min-h-12 text-[11px] font-semibold"
       style={({ isActive }) => ({ color: isActive ? 'var(--text)' : 'var(--faint)' })}
     >
       {({ isActive }) => (
         <>
-          <Icono size={23} strokeWidth={isActive ? 2.4 : 1.8} />
+          <span
+            className="grid place-items-center w-14 h-8 rounded-full transition-colors duration-200"
+            style={{ background: isActive ? 'color-mix(in srgb, var(--color-mint) 18%, transparent)' : 'transparent', color: isActive ? 'var(--in)' : undefined }}
+          >
+            <Icono size={22} strokeWidth={isActive ? 2.4 : 1.8} />
+          </span>
           {etiqueta}
         </>
       )}
@@ -92,13 +98,39 @@ export function BarraLateral() {
   )
 }
 
-/** Logotipo: dos mitades de un ticket */
+/** Logotipo: un ticket que se parte en dos (lo tuyo y lo del grupo) */
 export function Logo({ tam = 34 }: { tam?: number }) {
+  const id = useId().replace(/:/g, '')
   return (
-    <svg width={tam} height={tam} viewBox="0 0 40 40" aria-hidden>
-      <rect width="40" height="40" rx="12" fill="#16193A" />
-      <path d="M10 12h9v16h-9a2 2 0 0 1-2-2v-3a3 3 0 0 0 0-6v-3a2 2 0 0 1 2-2z" fill="#14B88A" />
-      <path d="M21 12h9a2 2 0 0 1 2 2v3a3 3 0 0 0 0 6v3a2 2 0 0 1-2 2h-9z" fill="#F4F6FF" />
+    <svg width={tam} height={tam} viewBox="0 0 512 512" aria-hidden className="shrink-0">
+      <defs>
+        <mask id={`m${id}`}>
+          <rect width="512" height="512" fill="#fff" />
+          <circle cx="256" cy="148" r="20" fill="#000" />
+          <circle cx="256" cy="364" r="20" fill="#000" />
+        </mask>
+        <clipPath id={`i${id}`}>
+          <rect width="250" height="512" />
+        </clipPath>
+        <clipPath id={`d${id}`}>
+          <rect x="262" width="250" height="512" />
+        </clipPath>
+      </defs>
+      <rect width="512" height="512" rx="116" fill="#16193A" />
+      <g transform="translate(256 256) scale(1.14) translate(-268 -256)">
+        <g mask={`url(#m${id})`}>
+          <rect x="112" y="148" width="288" height="216" rx="34" fill="#14B88A" clipPath={`url(#i${id})`} />
+        </g>
+        <g transform="rotate(9 262 364) translate(10 -6)">
+          <g mask={`url(#m${id})`} clipPath={`url(#d${id})`}>
+            <rect x="112" y="148" width="288" height="216" rx="34" fill="#F4F6FF" />
+            <rect x="296" y="214" width="70" height="14" rx="7" fill="#16193A" opacity=".22" />
+            <rect x="296" y="248" width="50" height="14" rx="7" fill="#16193A" opacity=".22" />
+            <rect x="296" y="282" width="70" height="14" rx="7" fill="#16193A" opacity=".22" />
+          </g>
+        </g>
+        <line x1="256" y1="176" x2="256" y2="336" stroke="#F4F6FF" strokeWidth="5" strokeDasharray="12 12" strokeLinecap="round" opacity=".35" />
+      </g>
     </svg>
   )
 }

@@ -18,3 +18,14 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 )
+
+// Quitar la pantalla de carga cuando la app ya está pintada.
+// Se deja al menos 0,9 s para que la animación del logo se vea entera.
+const carga = document.getElementById('carga')
+if (carga) {
+  const espera = Math.max(0, 900 - performance.now())
+  setTimeout(() => {
+    carga.classList.add('fuera')
+    setTimeout(() => carga.remove(), 400)
+  }, espera)
+}

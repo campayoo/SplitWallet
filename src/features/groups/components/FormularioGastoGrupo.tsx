@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, Minus, Plus, Trash2 } from 'lucide-react'
 import { db, generarId } from '../../../db'
-import { Sheet, Boton, Segmentado, Campo, Avatar, Importe } from '../../../components/ui'
+import { Sheet, Boton, Segmentado, Campo, Avatar, Importe, ChipEditando } from '../../../components/ui'
 import { avisar, confirmar } from '../../../components/ui/feedback'
 import { dinero, leerImporte, redondear } from '../../../lib/dinero'
 import { hoyIso } from '../../../lib/fechas'
@@ -168,6 +168,8 @@ export function FormularioGastoGrupo({ abierto, grupoInicial, editar, onCerrar, 
       abierto={abierto}
       onCerrar={onCerrar}
       titulo={editar ? 'Editar gasto' : 'Gasto compartido'}
+      acento={editar ? 'var(--color-sun)' : undefined}
+      etiqueta={editar ? <ChipEditando /> : undefined}
       pie={
         <div className="flex gap-2">
           {editar && (
@@ -175,7 +177,7 @@ export function FormularioGastoGrupo({ abierto, grupoInicial, editar, onCerrar, 
               <Trash2 size={18} />
             </Boton>
           )}
-          <Boton bloque onClick={guardar}>
+          <Boton bloque onClick={guardar} variante={editar ? 'secundario' : 'primario'} style={editar ? { background: 'var(--color-sun)', color: '#2b1d00' } : undefined}>
             {editar ? 'Guardar cambios' : 'Guardar gasto'}
           </Boton>
         </div>

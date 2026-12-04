@@ -11,7 +11,8 @@ import { avisar } from '../../../components/ui/feedback'
 import { abrirHoja } from '../../../lib/acciones'
 import { claveMes, fechaRelativa, nombreMes } from '../../../lib/fechas'
 import { redondear } from '../../../lib/dinero'
-import { calcularResumen } from '../services/transactionService'
+import { calcularResumen, borrarConDeshacer } from '../services/transactionService'
+import { Deslizable } from '../../../components/ui/Deslizable'
 import { FilaMovimiento } from './FilaMovimiento'
 import type { Category, PaymentMethod, Transaction, TransactionType } from '../../../types'
 
@@ -196,7 +197,9 @@ export function VistaMovimientos({ mes }: { mes: Date }) {
               </div>
               <div className="card p-1.5">
                 {dia.items.map((t) => (
-                  <FilaMovimiento key={t.id} movimiento={t} categoria={mapaCat.get(t.categoryId)} onClick={() => abrirHoja({ tipo: 'movimiento', movimiento: t.type, editar: t })} />
+                  <Deslizable key={t.id} onEliminar={() => borrarConDeshacer(t)}>
+                    <FilaMovimiento movimiento={t} categoria={mapaCat.get(t.categoryId)} onClick={() => abrirHoja({ tipo: 'movimiento', movimiento: t.type, editar: t })} />
+                  </Deslizable>
                 ))}
               </div>
             </section>
