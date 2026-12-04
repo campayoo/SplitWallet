@@ -15,7 +15,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
     <div className="h-full flex">
       <BarraLateral />
       <BarraCompacta />
-      <main key={pathname} id="contenido" className="flex-1 scroll-area safe-top pb-[calc(104px+env(safe-area-inset-bottom))] md:pb-10">
+      <main key={pathname} id="contenido" className="flex-1 scroll-area pb-[calc(100px+env(safe-area-inset-bottom))] md:pb-10">
         <div className="max-w-3xl xl:max-w-5xl mx-auto w-full px-4 sm:px-6 md:px-10 anim-pagina">{children}</div>
       </main>
       <BarraNavegacion />
@@ -45,7 +45,7 @@ function BarraCompacta() {
 export function CabeceraPagina({ titulo, subtitulo, accion }: { titulo: string; subtitulo?: ReactNode; accion?: ReactNode }) {
   const ref = useTituloCompacto(titulo)
   return (
-    <header className="flex items-end justify-between gap-3 pt-5 md:pt-10 pb-4">
+    <header className="flex items-end justify-between gap-3 pt-[calc(env(safe-area-inset-top)+20px)] md:pt-10 pb-4">
       <div className="min-w-0">
         {subtitulo && (
           <p className="text-sm font-medium mb-0.5" style={{ color: 'var(--muted)' }}>

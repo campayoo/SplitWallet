@@ -20,17 +20,12 @@ function Pestana({ ruta, icono: Icono, etiqueta }: (typeof PESTANAS)[number]) {
     <NavLink
       to={ruta}
       end={ruta === '/'}
-      className="flex-1 flex flex-col items-center justify-center gap-0.5 min-h-12 text-[11px] font-semibold"
+      className="flex-1 flex flex-col items-center justify-center gap-1 min-h-12 text-[11px] font-bold transition-colors"
       style={({ isActive }) => ({ color: isActive ? 'var(--text)' : 'var(--faint)' })}
     >
       {({ isActive }) => (
         <>
-          <span
-            className="grid place-items-center w-14 h-8 rounded-full transition-colors duration-200"
-            style={{ background: isActive ? 'color-mix(in srgb, var(--color-mint) 18%, transparent)' : 'transparent', color: isActive ? 'var(--in)' : undefined }}
-          >
-            <Icono size={22} strokeWidth={isActive ? 2.4 : 1.8} />
-          </span>
+          <Icono size={23} strokeWidth={isActive ? 2.5 : 1.9} />
           {etiqueta}
         </>
       )}
@@ -40,26 +35,11 @@ function Pestana({ ruta, icono: Icono, etiqueta }: (typeof PESTANAS)[number]) {
 
 export function BarraNavegacion() {
   return (
-    <nav
-      aria-label="Principal"
-      className="md:hidden fixed bottom-0 inset-x-0 z-50 safe-bottom backdrop-blur-xl border-t"
-      style={{ background: 'var(--nav)', borderColor: 'var(--line)' }}
-    >
-      <div className="flex items-center h-[68px] px-2 max-w-lg mx-auto">
-        <Pestana {...PESTANAS[0]} />
-        <Pestana {...PESTANAS[1]} />
-        <div className="flex-1 flex justify-center">
-          <button
-            onClick={() => abrirHoja({ tipo: 'menu' })}
-            aria-label="Añadir"
-            className="grid place-items-center w-14 h-14 -mt-7 rounded-[20px] text-[#06261c] transition active:scale-90"
-            style={{ background: 'var(--color-mint)', boxShadow: '0 10px 24px -6px rgba(20,184,138,.6), 0 0 0 5px var(--bg)' }}
-          >
-            <Plus size={28} strokeWidth={2.6} />
-          </button>
-        </div>
-        <Pestana {...PESTANAS[2]} />
-        <Pestana {...PESTANAS[3]} />
+    <nav aria-label="Principal" className="md:hidden fixed bottom-0 inset-x-0 z-50 safe-bottom backdrop-blur-xl border-t" style={{ background: 'var(--nav)', borderColor: 'var(--line)' }}>
+      <div className="flex items-center h-[64px] px-2 max-w-lg mx-auto">
+        {PESTANAS.map((p) => (
+          <Pestana key={p.ruta} {...p} />
+        ))}
       </div>
     </nav>
   )

@@ -6,7 +6,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Plus, Users, Archive } from 'lucide-react'
 import { db } from '../../db'
-import { CabeceraPagina } from '../../components/layout/AppLayout'
+import { Hero, Hoja, CifraGrande, PastillaHero, degradadoGrupo } from '../../components/ui/Hero'
+import { useContador } from '../../lib/efectos'
 import { Boton, Importe, Vacio, Avatar, TituloSeccion } from '../../components/ui'
 import { redondear } from '../../lib/dinero'
 import { calcularSaldos, totalGastado } from './services/groupService'
@@ -39,21 +40,29 @@ export function PaginaGrupos() {
   const activos = filas.filter((f) => !f.g.archived)
   const archivados = filas.filter((f) => f.g.archived)
   const neto = redondear(activos.reduce((s, f) => s + f.saldo, 0))
+  const cifra = useContador(Math.abs(neto))
 
   return (
-    <div className="space-y-6">
-      <CabeceraPagina
-        titulo="Grupos"
-        subtitulo="Viajes, piso, cenas…"
-        accion={
-          activos.length > 0 && (
-            <Boton className="min-h-11 text-sm" onClick={() => setCrear(true)}>
-              <Plus size={18} /> Nuevo
-            </Boton>
-          )
-        }
-      />
+    <div>
+      <Hero luces={['#2EE6A6', '#0EA5E9', '#7C5CFF']}>
+        <div className="flex items-center justify-between gap-3 px-4 md:px-6">
+          <h1 className="text-[26px] font-extrabold tracking-tight">Grupos</h1>
+          <PastillaHero onClick={() => setCrear(true)}>
+            <Plus size={16} /> Nuevo grupo
+          </PastillaHero>
+        </div>
+        <div className="text-center mt-7 px-4">
+          <p className="text-[14px] font-semibold text-white/80">{activos.length === 0 ? 'Viajes, piso, cenas…' : Math.abs(neto) < 0.01 ? 'Estás en paz con todos' : neto > 0 ? 'En total te deben' : 'En total debes'}</p>
+          <div className="mt-2 mb-3.5">
+            <CifraGrande valor={cifra} tam={50} style={{ color: neto < -0.009 ? '#ff9a9e' : '#fff' }} />
+          </div>
+          <PastillaHero>
+            {activos.length} {activos.length === 1 ? 'grupo activo' : 'grupos activos'}
+          </PastillaHero>
+        </div>
+      </Hero>
 
+      <Hoja>
       {grupos && activos.length === 0 && (
         <Vacio
           icono={<Users size={26} />}
@@ -65,15 +74,13 @@ export function PaginaGrupos() {
 
       {activos.length > 0 && (
         <>
-          <div className="card p-4 flex items-center justify-between">
-            <span style={{ color: 'var(--muted)' }}>{Math.abs(neto) < 0.01 ? 'Estás en paz con todos' : neto > 0 ? 'En total te deben' : 'En total debes'}</span>
-            {Math.abs(neto) >= 0.01 && <Importe valor={Math.abs(neto)} tono={neto > 0 ? 'in' : 'out'} className="text-2xl font-extrabold" />}
-          </div>
           <div className="grid gap-3 md:grid-cols-2">
             {activos.map(({ g, saldo, total, n }) => (
-              <button key={g.id} onClick={() => navigate(`/grupos/${g.id}`)} className="card p-4 text-left space-y-4 transition active:scale-[.99]">
+              <button key={g.id} onClick={() => navigate(`/grupos/${g.id}`)} className="card overflow-hidden text-left transition active:scale-[.99]">
+                <span className="relative block h-3" style={{ background: degradadoGrupo(g.color) }} aria-hidden />
+                <div className="p-4 space-y-4">
                 <div className="flex items-center gap-3">
-                  <span className="grid place-items-center w-12 h-12 rounded-2xl text-2xl shrink-0" style={{ background: `${g.color}26` }}>
+                  <span className="grid place-items-center w-12 h-12 rounded-full text-2xl shrink-0 text-white" style={{ background: degradadoGrupo(g.color) }}>
                     {g.emoji}
                   </span>
                   <span className="flex-1 min-w-0">
@@ -100,6 +107,7 @@ export function PaginaGrupos() {
                     </span>
                     {Math.abs(saldo) >= 0.01 && <Importe valor={Math.abs(saldo)} tono={saldo > 0 ? 'in' : 'out'} className="font-extrabold text-lg" />}
                   </span>
+                </div>
                 </div>
               </button>
             ))}
@@ -131,6 +139,8 @@ export function PaginaGrupos() {
           )}
         </section>
       )}
+
+      </Hoja>
 
       <FormularioGrupo abierto={crear} onCerrar={() => setCrear(false)} onCreado={(g) => navigate(`/grupos/${g.id}`)} />
     </div>

@@ -11,7 +11,7 @@ import { avisar } from '../../../components/ui/feedback'
 import { abrirHoja } from '../../../lib/acciones'
 import { claveMes, fechaRelativa, nombreMes } from '../../../lib/fechas'
 import { redondear } from '../../../lib/dinero'
-import { calcularResumen, borrarConDeshacer } from '../services/transactionService'
+import { borrarConDeshacer } from '../services/transactionService'
 import { Deslizable } from '../../../components/ui/Deslizable'
 import { FilaMovimiento } from './FilaMovimiento'
 import type { Category, PaymentMethod, Transaction, TransactionType } from '../../../types'
@@ -67,7 +67,6 @@ export function VistaMovimientos({ mes }: { mes: Date }) {
     return grupos
   }, [filtrados])
 
-  const resumen = useMemo(() => calcularResumen(filtrados), [filtrados])
   const hayFiltros = tipo !== 'todos' || categoria !== 'todas' || metodo !== 'todos'
 
   const exportar = () => {
@@ -88,29 +87,13 @@ export function VistaMovimientos({ mes }: { mes: Date }) {
 
   return (
     <div className="space-y-5">
-      {/* Resumen del mes */}
-      <div className="card grid grid-cols-3 divide-x" style={{ borderColor: 'var(--line)' }}>
-        {[
-          { t: 'Ingresos', v: resumen.totalIncome, tono: 'in' as const },
-          { t: 'Gastos', v: resumen.totalExpense, tono: 'out' as const },
-          { t: 'Balance', v: resumen.balance, tono: 'auto' as const },
-        ].map((x) => (
-          <div key={x.t} className="px-3 py-3.5 text-center" style={{ borderColor: 'var(--line)' }}>
-            <p className="text-[13px]" style={{ color: 'var(--muted)' }}>
-              {x.t}
-            </p>
-            <Importe valor={x.v} tono={x.tono} className="text-[17px] font-extrabold" />
-          </div>
-        ))}
-      </div>
-
       {/* Buscador y filtros */}
       <div className="space-y-2.5">
         <div className="flex gap-2">
           <label className="relative flex-1">
             <span className="sr-only">Buscar movimientos</span>
             <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2" style={{ color: 'var(--faint)' }} />
-            <input className="field !pl-10" placeholder="Buscar" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+            <input className="field !pl-10" placeholder="Buscar" autoFocus={new URLSearchParams(location.search).has('buscar')} value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
             {busqueda && (
               <button aria-label="Borrar búsqueda" onClick={() => setBusqueda('')} className="absolute right-2 top-1/2 -translate-y-1/2 grid place-items-center w-8 h-8" style={{ color: 'var(--faint)' }}>
                 <X size={16} />

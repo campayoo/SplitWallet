@@ -32,8 +32,8 @@
   --font-display: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-sans: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-  --color-ink: #16193a;
-  --color-mint: #14b88a;
+  --color-ink: #0b1026;
+  --color-mint: #2ee6a6;
   --color-mint-strong: #0b9670;
   --color-coral: #f2545b;
   --color-sun: #f5b82e;
@@ -43,43 +43,45 @@
 
 /* ---------- Tokens de tema ---------- */
 :root {
-  --bg: #f2f4f8;
+  --bg: #f4f5f8;
   --surface: #ffffff;
-  --surface-2: #e9ecf3;
-  --line: #dde1ea;
-  --text: #16193a;
-  --muted: #5d6385;
-  --faint: #8e93b0;
-  --in: #0b9670; /* ingresos / te deben (más oscuro para contraste en blanco) */
-  --out: #e0434b; /* gastos / debes */
+  --surface-2: #eceef3;
+  --line: #e4e7ee;
+  --text: #0b1026;
+  --muted: #5f6487;
+  --faint: #9196b3;
+  --in: #0b9a6e; /* ingresos / te deben */
+  --out: #e5484d; /* gastos / debes */
   --warn: #b7800a;
-  --ticket: #16193a;
+  --hero: #0b1026; /* cabecera oscura con luces */
+  --ticket: #0b1026;
   --ticket-text: #f4f6ff;
   --ticket-muted: #a6abd0;
-  --accent-bg: #16193a; /* chips y pestañas activas */
+  --accent-bg: #0b1026; /* chips y pestañas activas */
   --accent-fg: #ffffff;
-  --nav: rgba(255, 255, 255, 0.86);
-  --shadow: 0 1px 2px rgba(22, 25, 58, 0.06), 0 8px 24px -12px rgba(22, 25, 58, 0.18);
+  --nav: rgba(255, 255, 255, 0.94);
+  --shadow: 0 1px 2px rgba(11, 16, 38, 0.04), 0 10px 30px -16px rgba(11, 16, 38, 0.18);
   color-scheme: light;
 }
 
 [data-theme="dark"] {
-  --bg: #0e1024;
-  --surface: #191c38;
-  --surface-2: #23274a;
-  --line: #2c3157;
+  --bg: #0b1026;
+  --surface: #151a36;
+  --surface-2: #1f2547;
+  --line: #262d52;
   --text: #eef0fa;
-  --muted: #a3a8c7;
-  --faint: #6e7396;
-  --in: #3fd9a8;
-  --out: #ff7a7f;
+  --muted: #a1a6c8;
+  --faint: #6c7299;
+  --in: #3fe0aa;
+  --out: #ff7378;
   --warn: #f5b82e;
-  --ticket: #262a55;
+  --hero: #070a1c;
+  --ticket: #1f2547;
   --ticket-text: #f4f6ff;
   --ticket-muted: #a6abd0;
   --accent-bg: #eef0fa;
-  --accent-fg: #0e1024;
-  --nav: rgba(20, 23, 48, 0.86);
+  --accent-fg: #0b1026;
+  --nav: rgba(16, 20, 44, 0.94);
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 28px -14px rgba(0, 0, 0, 0.6);
   color-scheme: dark;
 }
@@ -147,8 +149,7 @@
 
 @utility card {
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 22px;
 }
 
 @utility field {
@@ -376,4 +377,86 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
+}
+
+/* ---------- Cabecera con luces (hero) ---------- */
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--hero-fondo, var(--hero));
+  color: #fff;
+}
+.hero-luces {
+  position: absolute;
+  inset: -30%;
+  z-index: -1;
+  filter: blur(40px);
+  opacity: 0.85;
+}
+.hero-luces i {
+  position: absolute;
+  border-radius: 50%;
+  animation: deriva 18s ease-in-out infinite alternate;
+}
+.hero-luces i:nth-child(1) {
+  width: 55%;
+  height: 55%;
+  left: 5%;
+  top: 15%;
+  background: var(--luz-1, #2ee6a6);
+  opacity: 0.55;
+}
+.hero-luces i:nth-child(2) {
+  width: 50%;
+  height: 50%;
+  right: 0;
+  top: 0;
+  background: var(--luz-2, #5b5bff);
+  opacity: 0.6;
+  animation-duration: 22s;
+  animation-delay: -6s;
+}
+.hero-luces i:nth-child(3) {
+  width: 45%;
+  height: 45%;
+  left: 40%;
+  bottom: 0;
+  background: var(--luz-3, #2ee6a6);
+  opacity: 0.3;
+  animation-duration: 26s;
+  animation-delay: -12s;
+}
+@keyframes deriva {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(8%, 6%) scale(1.12); }
+  100% { transform: translate(-6%, -4%) scale(0.95); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-luces i { animation: none; }
+}
+
+/* Carrusel de la cabecera */
+.carrusel {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.carrusel::-webkit-scrollbar { display: none; }
+.carrusel > * {
+  flex: 0 0 100%;
+  scroll-snap-align: center;
+}
+
+/* Hoja que se superpone a la cabecera (móvil) */
+.hoja {
+  position: relative;
+  margin-top: -24px;
+  border-radius: 26px 26px 0 0;
+  background: var(--bg);
+  padding-top: 16px;
+}
+@media (min-width: 768px) {
+  .hoja { margin-top: 20px; border-radius: 0; background: transparent; padding-top: 0; }
 }

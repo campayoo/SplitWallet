@@ -6,8 +6,15 @@
  */
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { CabeceraPagina } from '../../components/layout/AppLayout'
+import { ChevronLeft, ChevronRight, ArrowDownLeft, Plus } from 'lucide-react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from '../../db'
+import { Hero, Hoja, CifraGrande, PastillaHero } from '../../components/ui/Hero'
+import { useAjustes } from '../../lib/ajustes'
+import { dinero } from '../../lib/dinero'
+import { useContador } from '../../lib/efectos'
+import { abrirHoja } from '../../lib/acciones'
+import { calcularResumen } from './services/transactionService'
 import { claveMes, nombreMes, sumarMeses } from '../../lib/fechas'
 import { VistaMovimientos } from './components/VistaMovimientos'
 import { VistaAnalisis } from './components/VistaAnalisis'
@@ -46,50 +53,61 @@ export function PaginaPersonal() {
     setParams(n, { replace: true })
   }
 
-  const usaMes = vista === 'movimientos' || vista === 'calendario' || vista === 'analisis' || vista === 'presupuestos'
   const esMesActual = claveMes(mes) === claveMes(new Date())
+  const { ocultarImportes } = useAjustes()
+  const clave = claveMes(mes)
+  const delMes = useLiveQuery(() => db.transactions.where('date').startsWith(clave).toArray(), [clave]) ?? []
+  const resumen = calcularResumen(delMes)
+  const cifra = useContador(resumen.totalExpense)
 
   return (
-    <div className="space-y-5">
-      <CabeceraPagina
-        titulo="Personal"
-        accion={
-          usaMes && (
-            <div className="flex items-center gap-1 rounded-full p-1" style={{ background: 'var(--surface)', border: '1px solid var(--line)' }}>
-              <button aria-label="Mes anterior" onClick={() => cambiar({ mes: claveMes(sumarMeses(mes, -1)) })} className="grid place-items-center w-9 h-9 rounded-full">
-                <ChevronLeft size={20} />
-              </button>
-              <button onClick={() => cambiar({ mes: claveMes(new Date()) })} className="text-sm font-bold min-w-[92px] text-center" title="Volver al mes actual">
-                {nombreMes(mes, !esMesActual && mes.getFullYear() !== new Date().getFullYear())}
-              </button>
-              <button aria-label="Mes siguiente" onClick={() => cambiar({ mes: claveMes(sumarMeses(mes, 1)) })} className="grid place-items-center w-9 h-9 rounded-full">
-                <ChevronRight size={20} />
-              </button>
-            </div>
-          )
-        }
-      />
-
-      <nav aria-label="Vistas" className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
-        {VISTAS.map((v) => {
-          const activa = v.id === vista
-          return (
-            <button
-              key={v.id}
-              onClick={() => cambiar({ vista: v.id })}
-              aria-current={activa ? 'page' : undefined}
-              className="px-4 min-h-10 rounded-full text-sm font-semibold whitespace-nowrap transition"
-              style={{
-                background: activa ? 'var(--accent-bg)' : 'var(--surface)',
-                color: activa ? 'var(--accent-fg)' : 'var(--muted)',
-                border: `1px solid ${activa ? 'var(--accent-bg)' : 'var(--line)'}`,
-              }}
-            >
-              {v.texto}
+    <div>
+      <Hero luces={['#2EE6A6', '#7C5CFF', '#F2545B']}>
+        <div className="flex items-center justify-between gap-3 px-4 md:px-6">
+          <h1 className="text-[26px] font-extrabold tracking-tight">Personal</h1>
+          <div className="flex items-center gap-1 rounded-full p-1" style={{ background: 'rgba(255,255,255,.14)' }}>
+            <button aria-label="Mes anterior" onClick={() => cambiar({ mes: claveMes(sumarMeses(mes, -1)) })} className="grid place-items-center w-9 h-9 rounded-full">
+              <ChevronLeft size={20} />
             </button>
-          )
-        })}
-      </nav>
+            <button onClick={() => cambiar({ mes: claveMes(new Date()) })} className="text-sm font-bold min-w-[92px] text-center" title="Volver al mes actual">
+              {nombreMes(mes, !esMesActual && mes.getFullYear() !== new Date().getFullYear())}
+            </button>
+            <button aria-label="Mes siguiente" onClick={() => cambiar({ mes: claveMes(sumarMeses(mes, 1)) })} className="grid place-items-center w-9 h-9 rounded-full">
+              <ChevronRight size={20} />
+            </button>
+          </div>
+        </div>
+        <div className="text-center mt-6 px-4">
+          <p className="text-[14px] font-semibold text-white/80">Gastado en {nombreMes(mes, false).toLowerCase()}</p>
+          <div className="mt-2 mb-3.5">
+            <CifraGrande valor={cifra} tam={50} />
+          </div>
+          <div className="flex justify-center gap-2 flex-wrap">
+            <PastillaHero>
+              <ArrowDownLeft size={14} /> Ingresos {ocultarImportes ? '•••' : dinero(resumen.totalIncome)}
+            </PastillaHero>
+            <PastillaHero>Balance {ocultarImportes ? '•••' : dinero(resumen.balance, { signo: true })}</PastillaHero>
+          </div>
+        </div>
+      </Hero>
+
+      <Hoja>
+        <nav aria-label="Vistas" className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 pb-1">
+          {VISTAS.map((v) => {
+            const activa = v.id === vista
+            return (
+              <button
+                key={v.id}
+                onClick={() => cambiar({ vista: v.id })}
+                aria-current={activa ? 'page' : undefined}
+                className="px-4 min-h-10 rounded-full text-sm font-bold whitespace-nowrap transition"
+                style={{ background: activa ? 'var(--accent-bg)' : 'var(--surface)', color: activa ? 'var(--accent-fg)' : 'var(--muted)' }}
+              >
+                {v.texto}
+              </button>
+            )
+          })}
+        </nav>
 
       {vista === 'movimientos' && <VistaMovimientos mes={mes} />}
       {vista === 'calendario' && <VistaCalendario mes={mes} />}
@@ -97,6 +115,17 @@ export function PaginaPersonal() {
       {vista === 'presupuestos' && <VistaPresupuestos mes={mes} />}
       {vista === 'recurrentes' && <VistaRecurrentes />}
       {vista === 'metas' && <VistaHuchas />}
+      </Hoja>
+
+      {/* Botón para añadir rápido */}
+      <button
+        onClick={() => abrirHoja({ tipo: 'menu' })}
+        aria-label="Añadir"
+        className="md:hidden fixed right-4 z-40 grid place-items-center w-14 h-14 rounded-full transition active:scale-90"
+        style={{ bottom: 'calc(78px + env(safe-area-inset-bottom))', background: 'var(--color-mint)', color: '#06261c', boxShadow: '0 12px 28px -8px rgba(46,230,166,.6)' }}
+      >
+        <Plus size={26} strokeWidth={2.6} />
+      </button>
     </div>
   )
 }

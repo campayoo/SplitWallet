@@ -7,9 +7,11 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronLeft, Plus, Share2, Pencil, Archive, Trash2, Download, Receipt, ArrowRight, CheckCircle2, ArchiveRestore, Paperclip } from 'lucide-react'
+import { ChevronLeft, Plus, Share2, Pencil, Archive, Trash2, Download, Receipt, CheckCircle2, ArchiveRestore, Paperclip } from 'lucide-react'
 import { db } from '../../db'
 import { Boton, Importe, Segmentado, Vacio, Avatar, TituloSeccion } from '../../components/ui'
+import { Hero, Hoja, CifraGrande, degradadoGrupo } from '../../components/ui/Hero'
+import { useContador } from '../../lib/efectos'
 import { avisar, confirmar } from '../../components/ui/feedback'
 import { abrirHoja } from '../../lib/acciones'
 import { dinero } from '../../lib/dinero'
@@ -38,6 +40,8 @@ export function PaginaGrupo() {
     for (const g of ordenados) m.set(g.date, [...(m.get(g.date) ?? []), g])
     return [...m]
   }, [ordenados])
+
+  const cifra = useContador(Math.abs(grupo ? (saldos.get(grupo.meId) ?? 0) : 0))
 
   if (grupo === undefined) return null
   if (grupo === null || !grupo) {
@@ -99,76 +103,59 @@ export function PaginaGrupo() {
   }
 
   return (
-    <div className="space-y-6 pt-3 md:pt-8">
-      {/* Barra superior */}
-      <div className="flex items-center justify-between gap-2">
-        <button onClick={() => navigate('/grupos')} className="flex items-center gap-0.5 min-h-11 pr-3 font-semibold -ml-1.5" style={{ color: 'var(--muted)' }}>
-          <ChevronLeft size={24} /> Grupos
-        </button>
-        <div className="flex gap-1.5">
-          <IconoAccion etiqueta="Compartir resumen" onClick={compartir}>
-            <Share2 size={19} />
-          </IconoAccion>
-          <IconoAccion etiqueta="Editar grupo" onClick={() => setEditar(true)}>
-            <Pencil size={19} />
-          </IconoAccion>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-3.5">
-        <span className="grid place-items-center w-14 h-14 rounded-2xl text-3xl shrink-0" style={{ background: `${grupo.color}26` }}>
+    <div>
+      <Hero fondo={degradadoGrupo(grupo.color)} luces={['#ffffff', grupo.color, '#2EE6A6']}>
+        <span className="absolute -right-6 -bottom-10 text-[190px] leading-none opacity-[.18] pointer-events-none select-none" aria-hidden>
           {grupo.emoji}
         </span>
-        <div className="min-w-0">
-          <h1 className="text-[28px] md:text-4xl font-extrabold leading-tight truncate">{grupo.name}</h1>
-          <p className="text-sm truncate" style={{ color: 'var(--muted)' }}>
-            {grupo.members.map((m) => (m.id === grupo.meId ? 'tú' : m.name)).join(', ')}
-          </p>
-        </div>
-      </div>
-
-      {/* Ticket con mi saldo */}
-      <section className="ticket" style={{ boxShadow: 'var(--shadow)' }}>
-        <div className="px-6 pt-5 pb-6">
-          <p className="text-[15px]" style={{ color: 'var(--ticket-muted)' }}>
-            {Math.abs(miSaldo) < 0.01 ? 'Estás en paz' : miSaldo > 0 ? 'Te deben' : 'Debes'}
-          </p>
-          <p className="num text-[44px] leading-[1.05] font-extrabold mt-1" style={{ color: Math.abs(miSaldo) < 0.01 ? 'var(--ticket-text)' : miSaldo > 0 ? '#5ff0c0' : '#ff8a8f' }}>
-            {ocultarImportes ? '•••,•• €' : dinero(Math.abs(miSaldo))}
-          </p>
-          {pagos.length > 0 && (
-            <div className="mt-4">
-              <button
-                onClick={() => setVista('saldos')}
-                className="inline-flex items-center gap-2 px-4 min-h-10 rounded-full text-sm font-bold"
-                style={{ background: 'rgba(255,255,255,.1)', color: 'var(--ticket-text)' }}
-              >
-                Ver cómo saldar <ArrowRight size={16} />
+        <div className="relative px-4 md:px-6">
+          <div className="flex items-center justify-between gap-2">
+            <button onClick={() => navigate('/grupos')} aria-label="Volver a grupos" className="grid place-items-center w-10 h-10 rounded-full" style={{ background: 'rgba(255,255,255,.22)' }}>
+              <ChevronLeft size={22} />
+            </button>
+            <div className="flex gap-2">
+              <button onClick={compartir} aria-label="Compartir resumen" title="Compartir resumen" className="grid place-items-center w-10 h-10 rounded-full" style={{ background: 'rgba(255,255,255,.22)' }}>
+                <Share2 size={18} />
+              </button>
+              <button onClick={() => setEditar(true)} aria-label="Editar grupo" title="Editar grupo" className="grid place-items-center w-10 h-10 rounded-full" style={{ background: 'rgba(255,255,255,.22)' }}>
+                <Pencil size={18} />
               </button>
             </div>
-          )}
-        </div>
-        <div className="ticket-perforado mx-5" />
-        <div className="grid grid-cols-2 items-center px-6 h-[78px]">
-          <div>
-            <p className="text-[13px]" style={{ color: 'var(--ticket-muted)' }}>
-              Gasto del grupo
-            </p>
-            <p className="num font-bold text-[17px]">{ocultarImportes ? '•••' : dinero(total)}</p>
           </div>
-          <div>
-            <p className="text-[13px]" style={{ color: 'var(--ticket-muted)' }}>
-              Lo que te ha costado
-            </p>
-            <p className="num font-bold text-[17px]">{ocultarImportes ? '•••' : dinero(miGasto)}</p>
+          <h1 className="text-[28px] font-extrabold tracking-tight leading-tight mt-4 truncate">{grupo.name}</h1>
+          <div className="flex items-center gap-2 mt-2">
+            <div className="flex -space-x-2">
+              {grupo.members.slice(0, 6).map((m) => (
+                <Avatar key={m.id} nombre={m.name} tam={28} borde="rgba(255,255,255,.9)" />
+              ))}
+            </div>
+            <span className="text-[13px] font-semibold text-white/85">{grupo.members.length} personas</span>
+          </div>
+          <p className="text-[14px] font-semibold text-white/85 mt-6">{Math.abs(miSaldo) < 0.01 ? 'Estás en paz' : miSaldo > 0 ? 'Te deben' : 'Debes'}</p>
+          <div className="mt-1">
+            <CifraGrande valor={cifra} tam={52} />
+          </div>
+          <p className="text-[13px] font-semibold text-white/85 mt-2">
+            Gasto del grupo {ocultarImportes ? '•••' : dinero(total)} · Te ha costado {ocultarImportes ? '•••' : dinero(miGasto)}
+          </p>
+          <div className="flex gap-2 mt-5">
+            <button
+              onClick={() => abrirHoja({ tipo: 'gastoGrupo', grupoId: grupo.id })}
+              disabled={grupo.archived}
+              className="flex items-center gap-1.5 px-4 min-h-11 rounded-full bg-white text-[#0b1026] font-extrabold text-[15px] disabled:opacity-50 transition active:scale-95"
+            >
+              <Plus size={18} strokeWidth={2.6} /> Añadir gasto
+            </button>
+            {pagos.length > 0 && (
+              <button onClick={() => setVista('saldos')} className="px-4 min-h-11 rounded-full font-extrabold text-[15px] transition active:scale-95" style={{ background: 'rgba(255,255,255,.22)' }}>
+                Saldar
+              </button>
+            )}
           </div>
         </div>
-      </section>
+      </Hero>
 
-      <Boton bloque onClick={() => abrirHoja({ tipo: 'gastoGrupo', grupoId: grupo.id })} disabled={grupo.archived}>
-        <Plus size={20} /> Añadir gasto
-      </Boton>
-
+      <Hoja>
       <Segmentado
         etiqueta="Vista del grupo"
         valor={vista}
@@ -292,16 +279,10 @@ export function PaginaGrupo() {
         </Boton>
       </div>
 
+      </Hoja>
+
       <FormularioGrupo abierto={editar} editar={grupo} onCerrar={() => setEditar(false)} />
     </div>
-  )
-}
-
-function IconoAccion({ etiqueta, onClick, children }: { etiqueta: string; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button onClick={onClick} aria-label={etiqueta} title={etiqueta} className="grid place-items-center w-11 h-11 rounded-full" style={{ background: 'var(--surface)', border: '1px solid var(--line)', color: 'var(--muted)' }}>
-      {children}
-    </button>
   )
 }
 
