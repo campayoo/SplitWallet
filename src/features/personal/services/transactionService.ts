@@ -4,6 +4,8 @@
  * utilizando IndexedDB (Dexie.js).
  */
 import { db, inicializarDatosDefecto } from '../../../db'
+import { dinero } from '../../../lib/dinero'
+import { fechaRelativa } from '../../../lib/fechas'
 import type { Transaction, TransactionType, FinancialSummary, Category } from '../../../types'
 
 // Generador de IDs únicos tipo UUID v4 ligero
@@ -83,33 +85,12 @@ export function calcularResumen(transacciones: Transaction[]): FinancialSummary 
   }
 }
 
-/**
- * Formatea un importe a moneda en euros (€) con formato español
- * Ej: 1250.5 -> "1.250,50 €"
- */
+/** Formatea un importe con la moneda elegida en Ajustes. Ej: 1250.5 -> "1250,50 €" */
 export function formatearMoneda(cantidad: number): string {
-  return new Intl.NumberFormat('es-ES', {
-    style: 'currency',
-    currency: 'EUR',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(cantidad)
+  return dinero(cantidad)
 }
 
-/**
- * Formatea una fecha ISO (YYYY-MM-DD) a texto amigable en español
- * Ej: Hoy -> "Hoy", Ayer -> "Ayer", 2026-11-20 -> "20 nov"
- */
+/** "Hoy", "Ayer" o fecha corta en español (en hora local) */
 export function formatearFechaRelativa(fechaIso: string): string {
-  const hoyIso = new Date().toISOString().split('T')[0]
-  if (fechaIso === hoyIso) return 'Hoy'
-
-  const ayer = new Date()
-  ayer.setDate(ayer.getDate() - 1)
-  const ayerIso = ayer.toISOString().split('T')[0]
-  if (fechaIso === ayerIso) return 'Ayer'
-
-  const [ano, mes, dia] = fechaIso.split('-').map(Number)
-  const fecha = new Date(ano, mes - 1, dia)
-  return fecha.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
+  return fechaRelativa(fechaIso)
 }

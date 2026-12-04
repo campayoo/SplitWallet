@@ -1,338 +1,362 @@
 /**
- * PaginaInicio.tsx — Diseño adaptativo para móvil y pantallas de escritorio
+ * PaginaInicio — resumen del día a día
+ * 1. Ticket del mes: cuánto queda del presupuesto (o el balance si no hay)
+ * 2. Accesos rápidos para apuntar algo en dos toques
+ * 3. Saldo en grupos: quién te debe y a quién debes
+ * 4. Próximos cargos recurrentes, últimos movimientos y huchas
  */
-import { useEffect, useState, useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import {
-  Wallet,
-  Download,
-  Smartphone,
-  TrendingUp,
-  Users,
-  PiggyBank,
-  PlusCircle,
-  ArrowRight,
-  ArrowUpRight,
-  ArrowDownLeft,
-} from 'lucide-react'
-import { db, inicializarDatosDefecto } from '../../db'
-import { formatearMoneda, calcularResumen, formatearFechaRelativa } from '../personal/services/transactionService'
-import { IconoCategoria } from '../../components/common/IconoCategoria'
+import { Eye, EyeOff, ArrowDownLeft, ArrowUpRight, Users, PiggyBank, Download, X, Receipt } from 'lucide-react'
+import { db } from '../../db'
+import { CabeceraPagina } from '../../components/layout/AppLayout'
+import { Importe, TituloSeccion, Enlace, Progreso, Boton } from '../../components/ui'
+import { abrirHoja } from '../../lib/acciones'
+import { guardarAjustes, useAjustes } from '../../lib/ajustes'
+import { claveMes, diasRestantesMes, fechaRelativa, nombreMes, hoyIso } from '../../lib/fechas'
+import { dinero, redondear } from '../../lib/dinero'
+import { esIOS, estaInstalada, instalar, usePuedeInstalar } from '../../lib/instalar'
+import { calcularResumen } from '../personal/services/transactionService'
+import { calcularSaldos } from '../groups/services/groupService'
+import { FilaMovimiento } from '../personal/components/FilaMovimiento'
+import { ChipCategoria } from '../../components/common/IconoCategoria'
 import type { Category } from '../../types'
-
-function usaEstaPWAInstalada(): boolean | null {
-  const [instalada, setInstalada] = useState<boolean | null>(null)
-
-  useEffect(() => {
-    const esStandaloneIOS =
-      'standalone' in window.navigator &&
-      (window.navigator as Navigator & { standalone: boolean }).standalone === true
-    const esStandaloneAndroid = window.matchMedia('(display-mode: standalone)').matches
-    setInstalada(esStandaloneIOS || esStandaloneAndroid)
-  }, [])
-
-  return instalada
-}
 
 export function PaginaInicio() {
   const navigate = useNavigate()
-  const esPWA = usaEstaPWAInstalada()
+  const { nombre, ocultarImportes } = useAjustes()
+  const ahora = new Date()
+  const mes = claveMes(ahora)
 
-  useEffect(() => {
-    inicializarDatosDefecto()
-  }, [])
+  const movimientos = useLiveQuery(() => db.transactions.toArray(), []) ?? []
+  const categorias = useLiveQuery(() => db.categories.toArray(), []) ?? []
+  const presupuesto = useLiveQuery(() => db.budgets.where('monthYear').equals(mes).filter((b) => !b.categoryId).first(), [mes])
+  const grupos = useLiveQuery(() => db.groups.filter((g) => !g.archived).toArray(), []) ?? []
+  const gastosGrupo = useLiveQuery(() => db.groupExpenses.toArray(), []) ?? []
+  const recurrentes = useLiveQuery(() => db.recurring.filter((r) => r.active).sortBy('nextDate'), []) ?? []
+  const metas = useLiveQuery(() => db.goals.orderBy('createdAt').toArray(), []) ?? []
 
-  const transacciones = useLiveQuery(async () => {
-    return await db.transactions.toArray()
-  }, []) || []
+  const mapaCat = useMemo(() => new Map<string, Category>(categorias.map((c) => [c.id, c])), [categorias])
+  const delMes = useMemo(() => movimientos.filter((t) => t.date.startsWith(mes)), [movimientos, mes])
+  const resumen = useMemo(() => calcularResumen(delMes), [delMes])
+  const ultimos = useMemo(
+    () => [...movimientos].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt).slice(0, 5),
+    [movimientos],
+  )
 
-  const categorias = useLiveQuery(async () => {
-    return await db.categories.toArray()
-  }, []) || []
+  // Mi saldo en cada grupo
+  const saldosGrupos = useMemo(
+    () =>
+      grupos
+        .map((g) => ({
+          grupo: g,
+          saldo: calcularSaldos(g.members, gastosGrupo.filter((e) => e.groupId === g.id)).get(g.meId) ?? 0,
+        }))
+        .sort((a, b) => Math.abs(b.saldo) - Math.abs(a.saldo)),
+    [grupos, gastosGrupo],
+  )
+  const meDeben = redondear(saldosGrupos.reduce((s, x) => s + Math.max(0, x.saldo), 0))
+  const debo = redondear(saldosGrupos.reduce((s, x) => s + Math.max(0, -x.saldo), 0))
 
-  const mapaCategorias = useMemo(() => {
-    const m = new Map<string, Category>()
-    categorias.forEach((c) => m.set(c.id, c))
-    return m
-  }, [categorias])
+  const limite = presupuesto?.limitAmount ?? 0
+  const quedan = redondear(limite - resumen.totalExpense)
+  const dias = diasRestantesMes(ahora)
+  const proximos = recurrentes.slice(0, 3)
+  const vacio = movimientos.length === 0 && grupos.length === 0
 
-  const anoMesActual = useMemo(() => {
-    const ahora = new Date()
-    return `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}`
-  }, [])
-
-  const transaccionesDelMes = useMemo(() => {
-    return transacciones.filter((t) => t.date.startsWith(anoMesActual))
-  }, [transacciones, anoMesActual])
-
-  const resumen = useMemo(() => {
-    return calcularResumen(transaccionesDelMes)
-  }, [transaccionesDelMes])
-
-  const ultimosMovimientos = useMemo(() => {
-    return [...transacciones]
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime() || b.createdAt - a.createdAt)
-      .slice(0, 5)
-  }, [transacciones])
+  const saludo = ahora.getHours() < 14 ? 'Buenos días' : ahora.getHours() < 21 ? 'Buenas tardes' : 'Buenas noches'
+  const fechaLarga = ahora.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
 
   return (
-    <div className="px-4 py-5 sm:px-6 sm:py-8 space-y-6">
-      {/* Grid de 2 columnas en Desktop para Balance y Acceso Rápido */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Tarjeta de Resumen Mensual */}
-        <section
-          className="lg:col-span-7 rounded-3xl p-6 border shadow-sm space-y-5 flex flex-col justify-between"
-          style={{
-            background: 'linear-gradient(135deg, #4f46e5 0%, #312e81 100%)',
-            borderColor: 'rgba(255, 255, 255, 0.1)',
-            color: '#ffffff',
-          }}
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-white/10 flex items-center justify-center backdrop-blur-xs">
-                <Wallet size={24} className="text-white" />
-              </div>
-              <div>
-                <span className="text-xs text-indigo-200 block font-medium">SplitWallet</span>
-                <h2 className="text-lg font-bold text-white">Resumen Mensual</h2>
-              </div>
-            </div>
-
-            <button
-              onClick={() => navigate('/personal')}
-              className="flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition-all text-white backdrop-blur-xs shadow-xs"
-            >
-              Ver finanzas
-              <ArrowRight size={14} />
-            </button>
-          </div>
-
-          <div>
-            <span className="text-xs text-indigo-200 uppercase tracking-wider block font-semibold">Balance Neto</span>
-            <div className="text-4xl font-black tracking-tight mt-1">
-              {formatearMoneda(resumen.balance)}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4 pt-4 border-t border-indigo-400/30">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-full bg-emerald-500/20 flex items-center justify-center">
-                <ArrowUpRight size={18} className="text-emerald-300" />
-              </div>
-              <div>
-                <span className="text-[11px] text-indigo-200 uppercase block font-medium">Ingresos</span>
-                <span className="text-sm font-bold text-emerald-300">
-                  +{formatearMoneda(resumen.totalIncome)}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-full bg-rose-500/20 flex items-center justify-center">
-                <ArrowDownLeft size={18} className="text-rose-300" />
-              </div>
-              <div>
-                <span className="text-[11px] text-indigo-200 uppercase block font-medium">Gastos</span>
-                <span className="text-sm font-bold text-rose-300">
-                  -{formatearMoneda(resumen.totalExpense)}
-                </span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Acciones Rápidas y Banner PWA / Desktop */}
-        <div className="lg:col-span-5 flex flex-col justify-between gap-4">
+    <div className="space-y-7">
+      <CabeceraPagina
+        subtitulo={fechaLarga.charAt(0).toUpperCase() + fechaLarga.slice(1)}
+        titulo={nombre ? `${saludo}, ${nombre.split(' ')[0]}` : saludo}
+        accion={
           <button
-            onClick={() => navigate('/personal')}
-            className="w-full flex items-center justify-between p-5 rounded-3xl border transition-all hover:shadow-md active:scale-98"
-            style={{
-              backgroundColor: 'var(--color-bg-card)',
-              borderColor: 'var(--color-border)',
-            }}
+            onClick={() => guardarAjustes({ ocultarImportes: !ocultarImportes })}
+            aria-label={ocultarImportes ? 'Mostrar importes' : 'Ocultar importes'}
+            className="grid place-items-center w-11 h-11 rounded-full"
+            style={{ background: 'var(--surface)', border: '1px solid var(--line)', color: 'var(--muted)' }}
           >
-            <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-                <PlusCircle size={26} />
+            {ocultarImportes ? <EyeOff size={20} /> : <Eye size={20} />}
+          </button>
+        }
+      />
+
+      <div className="grid gap-7 xl:grid-cols-[1.15fr_1fr] xl:items-start">
+        <div className="space-y-7">
+          {/* 1. Ticket del mes */}
+          <section className="ticket" aria-label={`Resumen de ${nombreMes(ahora)}`} style={{ boxShadow: 'var(--shadow)' }}>
+            <div className="px-6 pt-5 pb-6 space-y-4">
+              <div className="flex items-center justify-between text-sm" style={{ color: 'var(--ticket-muted)' }}>
+                <span className="font-semibold">{nombreMes(ahora)}</span>
+                <button onClick={() => navigate('/personal?vista=presupuestos')} className="font-semibold underline-offset-4 hover:underline min-h-8">
+                  {limite > 0 ? `Presupuesto ${dinero(limite, { decimales: 0 })}` : 'Fijar presupuesto'}
+                </button>
               </div>
-              <div className="text-left">
-                <h3 className="text-sm font-bold" style={{ color: 'var(--color-text-primary)' }}>
-                  Registrar Movimiento
-                </h3>
-                <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
-                  Añade un nuevo gasto o ingreso
+              <div>
+                <p className="text-[15px]" style={{ color: 'var(--ticket-muted)' }}>
+                  {limite > 0 ? (quedan >= 0 ? 'Te quedan para gastar' : 'Te has pasado del presupuesto') : 'Balance del mes'}
                 </p>
+                <p
+                  className="num text-[44px] leading-[1.05] font-extrabold mt-1"
+                  style={{ color: limite > 0 && quedan < 0 ? '#ff8a8f' : '#5ff0c0' }}
+                >
+                  {ocultarImportes ? '•••,•• €' : dinero(limite > 0 ? Math.abs(quedan) : resumen.balance)}
+                </p>
+                {limite > 0 && (
+                  <div className="mt-4 space-y-2">
+                    <div className="h-2 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,.12)' }}>
+                      <div
+                        className="h-full rounded-full transition-[width] duration-700"
+                        style={{
+                          width: `${Math.min(100, (resumen.totalExpense / limite) * 100)}%`,
+                          background: quedan < 0 ? '#ff8a8f' : resumen.totalExpense / limite > 0.8 ? '#F5B82E' : '#5ff0c0',
+                        }}
+                      />
+                    </div>
+                    {quedan > 0 && !ocultarImportes && (
+                      <p className="text-sm" style={{ color: 'var(--ticket-muted)' }}>
+                        Unos {dinero(quedan / dias, { decimales: 0 })} al día durante {dias} {dias === 1 ? 'día' : 'días'}
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
-            <ArrowRight size={20} style={{ color: 'var(--color-text-tertiary)' }} />
-          </button>
-
-          {/* Guía PWA si es móvil / aviso en desktop */}
-          {esPWA === false ? (
-            <div
-              className="rounded-3xl p-4 border space-y-2.5"
-              style={{
-                backgroundColor: 'var(--color-bg-card)',
-                borderColor: 'var(--color-border)',
-              }}
-            >
-              <div className="flex items-center gap-2">
-                <Download size={18} className="text-indigo-500" />
-                <h4 className="font-bold text-xs" style={{ color: 'var(--color-text-primary)' }}>
-                  Disponible como PWA en tu iPhone
-                </h4>
+            <div className="ticket-perforado mx-5" />
+            <div className="grid grid-cols-2 items-center px-6 h-[78px]">
+              <div className="flex items-center gap-2.5">
+                <ArrowDownLeft size={18} style={{ color: '#5ff0c0' }} aria-hidden />
+                <div>
+                  <p className="text-[13px]" style={{ color: 'var(--ticket-muted)' }}>
+                    Ingresos
+                  </p>
+                  <p className="num font-bold text-[17px]">{ocultarImportes ? '•••' : dinero(resumen.totalIncome)}</p>
+                </div>
               </div>
-              <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
-                En Safari pulsa <strong>Compartir</strong> &gt; <strong>Añadir a pantalla de inicio</strong> para disfrutarla a pantalla completa.
+              <div className="flex items-center gap-2.5">
+                <ArrowUpRight size={18} style={{ color: '#ff8a8f' }} aria-hidden />
+                <div>
+                  <p className="text-[13px]" style={{ color: 'var(--ticket-muted)' }}>
+                    Gastos
+                  </p>
+                  <p className="num font-bold text-[17px]">{ocultarImportes ? '•••' : dinero(resumen.totalExpense)}</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* 2. Accesos rápidos */}
+          <div className="grid grid-cols-4 gap-2">
+            <Rapido icono={<ArrowUpRight size={22} />} texto="Gasto" color="var(--out)" onClick={() => abrirHoja({ tipo: 'movimiento', movimiento: 'gasto' })} />
+            <Rapido icono={<ArrowDownLeft size={22} />} texto="Ingreso" color="var(--in)" onClick={() => abrirHoja({ tipo: 'movimiento', movimiento: 'ingreso' })} />
+            <Rapido icono={<Users size={22} />} texto="En grupo" color="#6366F1" onClick={() => abrirHoja({ tipo: 'gastoGrupo' })} />
+            <Rapido icono={<PiggyBank size={22} />} texto="Ahorrar" color="#C98A00" onClick={() => navigate('/personal?vista=metas')} />
+          </div>
+
+          <AvisoInstalar />
+
+          {vacio && (
+            <div className="card p-5 space-y-2">
+              <p className="font-bold text-[17px]">Empieza por apuntar un gasto</p>
+              <p className="text-[15px]" style={{ color: 'var(--muted)' }}>
+                Pulsa el botón + cada vez que pagues algo. Si compartes gastos con amigos o compañeros de piso, crea un grupo y la app calculará quién debe a quién.
               </p>
             </div>
-          ) : (
-            <div
-              className="rounded-3xl p-4 border"
-              style={{
-                backgroundColor: 'var(--color-bg-card)',
-                borderColor: 'var(--color-border)',
-              }}
-            >
-              <p className="text-xs text-emerald-500 font-semibold">
-                ✅ Modo PWA activo y sincronizado localmente con IndexedDB.
+          )}
+
+          {/* 3. Grupos */}
+          {saldosGrupos.length > 0 && (
+            <section>
+              <TituloSeccion accion={<Enlace onClick={() => navigate('/grupos')}>Ver grupos</Enlace>}>En tus grupos</TituloSeccion>
+              <div className="card overflow-hidden">
+                <div className="grid grid-cols-2 border-b" style={{ borderColor: 'var(--line)' }}>
+                  <div className="p-4">
+                    <p className="text-[13px]" style={{ color: 'var(--muted)' }}>
+                      Te deben
+                    </p>
+                    <Importe valor={meDeben} tono="in" className="text-2xl font-extrabold" />
+                  </div>
+                  <div className="p-4 border-l" style={{ borderColor: 'var(--line)' }}>
+                    <p className="text-[13px]" style={{ color: 'var(--muted)' }}>
+                      Debes
+                    </p>
+                    <Importe valor={debo} tono={debo > 0 ? 'out' : undefined} className="text-2xl font-extrabold" />
+                  </div>
+                </div>
+                <div className="p-1.5">
+                  {saldosGrupos.slice(0, 3).map(({ grupo, saldo }) => (
+                    <button
+                      key={grupo.id}
+                      onClick={() => navigate(`/grupos/${grupo.id}`)}
+                      className="w-full flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-left active:bg-[var(--surface-2)]"
+                    >
+                      <span className="grid place-items-center w-10 h-10 rounded-xl text-xl shrink-0" style={{ background: `${grupo.color}22` }}>
+                        {grupo.emoji}
+                      </span>
+                      <span className="flex-1 min-w-0">
+                        <span className="block font-semibold truncate">{grupo.name}</span>
+                        <span className="block text-[13px]" style={{ color: 'var(--muted)' }}>
+                          {grupo.members.length} personas
+                        </span>
+                      </span>
+                      <span className="text-right shrink-0">
+                        <span className="block text-[12px]" style={{ color: 'var(--muted)' }}>
+                          {Math.abs(saldo) < 0.01 ? 'En paz' : saldo > 0 ? 'Te deben' : 'Debes'}
+                        </span>
+                        {Math.abs(saldo) >= 0.01 && <Importe valor={Math.abs(saldo)} tono={saldo > 0 ? 'in' : 'out'} className="font-bold" />}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
+        </div>
+
+        <div className="space-y-7">
+          {/* 4. Próximos cargos */}
+          {proximos.length > 0 && (
+            <section>
+              <TituloSeccion accion={<Enlace onClick={() => navigate('/personal?vista=recurrentes')}>Gestionar</Enlace>}>Próximos cargos</TituloSeccion>
+              <div className="card p-1.5">
+                {proximos.map((r) => {
+                  const cat = mapaCat.get(r.categoryId)
+                  const hoy = r.nextDate === hoyIso()
+                  return (
+                    <div key={r.id} className="flex items-center gap-3 px-2.5 py-2.5">
+                      <ChipCategoria icono={cat?.icon ?? 'Repeat'} color={cat?.color ?? '#64748B'} tam={38} />
+                      <span className="flex-1 min-w-0">
+                        <span className="block font-semibold truncate">{r.note || cat?.name}</span>
+                        <span className="block text-[13px]" style={{ color: hoy ? 'var(--warn)' : 'var(--muted)' }}>
+                          {fechaRelativa(r.nextDate)}
+                        </span>
+                      </span>
+                      <Importe valor={r.type === 'ingreso' ? r.amount : -r.amount} tono={r.type === 'ingreso' ? 'in' : undefined} signo className="font-bold" />
+                    </div>
+                  )
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* 5. Últimos movimientos */}
+          {ultimos.length > 0 && (
+            <section>
+              <TituloSeccion accion={<Enlace onClick={() => navigate('/personal')}>Ver todo</Enlace>}>Últimos movimientos</TituloSeccion>
+              <div className="card p-1.5">
+                {ultimos.map((t) => (
+                  <FilaMovimiento
+                    key={t.id}
+                    movimiento={t}
+                    categoria={mapaCat.get(t.categoryId)}
+                    mostrarFecha={fechaRelativa(t.date)}
+                    onClick={() => abrirHoja({ tipo: 'movimiento', movimiento: t.type, editar: t })}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* 6. Huchas */}
+          {metas.length > 0 && (
+            <section>
+              <TituloSeccion accion={<Enlace onClick={() => navigate('/personal?vista=metas')}>Ver huchas</Enlace>}>Tus huchas</TituloSeccion>
+              <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 pb-1">
+                {metas.map((m) => {
+                  const pct = m.target > 0 ? (m.saved / m.target) * 100 : 0
+                  return (
+                    <button
+                      key={m.id}
+                      onClick={() => navigate('/personal?vista=metas')}
+                      className="card p-4 min-w-[168px] text-left space-y-3 shrink-0"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-2xl" aria-hidden>
+                          {m.emoji}
+                        </span>
+                        <span className="num text-sm font-bold" style={{ color: 'var(--muted)' }}>
+                          {Math.round(pct)}%
+                        </span>
+                      </div>
+                      <div>
+                        <p className="font-semibold truncate">{m.name}</p>
+                        <p className="text-[13px]" style={{ color: 'var(--muted)' }}>
+                          <Importe valor={m.saved} /> de <Importe valor={m.target} />
+                        </p>
+                      </div>
+                      <Progreso valor={pct} color={m.color} alto={6} />
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
+          )}
+
+          {ultimos.length === 0 && !vacio && (
+            <div className="card p-5 flex items-center gap-3">
+              <Receipt size={22} style={{ color: 'var(--muted)' }} />
+              <p className="text-[15px]" style={{ color: 'var(--muted)' }}>
+                Aún no has apuntado gastos personales.
               </p>
             </div>
           )}
         </div>
       </div>
+    </div>
+  )
+}
 
-      {/* Movimientos Recientes */}
-      {ultimosMovimientos.length > 0 && (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between px-1">
-            <h3 className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--color-text-tertiary)' }}>
-              Últimos Movimientos
-            </h3>
-            <button
-              onClick={() => navigate('/personal')}
-              className="text-xs font-semibold text-indigo-600 dark:text-indigo-400"
-            >
-              Ver todos en Personal
-            </button>
-          </div>
+function Rapido({ icono, texto, color, onClick }: { icono: React.ReactNode; texto: string; color: string; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="flex flex-col items-center gap-1.5 py-1 transition active:scale-95">
+      <span className="grid place-items-center w-14 h-14 rounded-[18px]" style={{ background: 'var(--surface)', border: '1px solid var(--line)', color }}>
+        {icono}
+      </span>
+      <span className="text-[13px] font-semibold" style={{ color: 'var(--muted)' }}>
+        {texto}
+      </span>
+    </button>
+  )
+}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {ultimosMovimientos.map((t) => {
-              const cat = mapaCategorias.get(t.categoryId)
-              const color = cat?.color || '#6366f1'
-              const icono = cat?.icon || 'CircleDot'
-              const esIngreso = t.type === 'ingreso'
-
-              return (
-                <div
-                  key={t.id}
-                  onClick={() => navigate('/personal')}
-                  className="flex items-center justify-between p-3.5 rounded-2xl border transition-all hover:shadow-xs active:scale-98 cursor-pointer"
-                  style={{
-                    backgroundColor: 'var(--color-bg-card)',
-                    borderColor: 'var(--color-border)',
-                  }}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                      style={{ backgroundColor: `${color}20` }}
-                    >
-                      <IconoCategoria nombre={icono} size={20} color={color} />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold truncate" style={{ color: 'var(--color-text-primary)' }}>
-                        {t.note || cat?.name || 'Movimiento'}
-                      </p>
-                      <p className="text-xs" style={{ color: 'var(--color-text-tertiary)' }}>
-                        {formatearFechaRelativa(t.date)} · {cat?.name}
-                      </p>
-                    </div>
-                  </div>
-
-                  <span
-                    className={`text-sm font-bold shrink-0 ml-2 ${
-                      esIngreso ? 'text-emerald-500' : 'text-rose-500'
-                    }`}
-                  >
-                    {esIngreso ? '+' : '-'}
-                    {formatearMoneda(t.amount)}
-                  </span>
-                </div>
-              )
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* Módulos Principales de la Aplicación */}
-      <section className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div
-          onClick={() => navigate('/personal')}
-          className="rounded-3xl p-5 space-y-2.5 cursor-pointer transition-all hover:shadow-md active:scale-95 border"
-          style={{ backgroundColor: 'var(--color-bg-card)', borderColor: 'var(--color-border)' }}
-        >
-          <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-500">
-            <PiggyBank size={24} />
-          </div>
-          <h4 className="text-sm font-bold" style={{ color: 'var(--color-text-primary)' }}>
-            Personal
-          </h4>
-          <p className="text-xs leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-            Ingresos, gastos y presupuestos
+/** Banner para instalar la app (se puede cerrar) */
+function AvisoInstalar() {
+  const puede = usePuedeInstalar()
+  const [cerrado, setCerrado] = useState(() => localStorage.getItem('splitwallet:aviso-instalar') === '1')
+  if (cerrado || estaInstalada() || (!puede && !esIOS())) return null
+  const cerrar = () => {
+    localStorage.setItem('splitwallet:aviso-instalar', '1')
+    setCerrado(true)
+  }
+  return (
+    <div className="card p-4 flex gap-3.5 items-start">
+      <span className="grid place-items-center w-10 h-10 rounded-xl shrink-0" style={{ background: 'color-mix(in srgb, var(--color-mint) 18%, transparent)', color: 'var(--in)' }}>
+        <Download size={20} />
+      </span>
+      <div className="flex-1 space-y-2">
+        <p className="font-bold">Instala SplitWallet en tu móvil</p>
+        {puede ? (
+          <>
+            <p className="text-sm" style={{ color: 'var(--muted)' }}>
+              Se abre a pantalla completa y funciona sin conexión.
+            </p>
+            <Boton onClick={() => instalar()} className="min-h-10 text-sm">
+              Instalar app
+            </Boton>
+          </>
+        ) : (
+          <p className="text-sm" style={{ color: 'var(--muted)' }}>
+            En Safari, pulsa Compartir y luego «Añadir a pantalla de inicio».
           </p>
-        </div>
-
-        <div
-          onClick={() => navigate('/grupos')}
-          className="rounded-3xl p-5 space-y-2.5 cursor-pointer transition-all hover:shadow-md active:scale-95 border"
-          style={{ backgroundColor: 'var(--color-bg-card)', borderColor: 'var(--color-border)' }}
-        >
-          <div className="w-10 h-10 rounded-2xl bg-indigo-500/10 flex items-center justify-center text-indigo-500">
-            <Users size={24} />
-          </div>
-          <h4 className="text-sm font-bold" style={{ color: 'var(--color-text-primary)' }}>
-            Grupos
-          </h4>
-          <p className="text-xs leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-            Viajes y cuentas compartidas
-          </p>
-        </div>
-
-        <div
-          onClick={() => navigate('/personal')}
-          className="rounded-3xl p-5 space-y-2.5 cursor-pointer transition-all hover:shadow-md active:scale-95 border"
-          style={{ backgroundColor: 'var(--color-bg-card)', borderColor: 'var(--color-border)' }}
-        >
-          <div className="w-10 h-10 rounded-2xl bg-amber-500/10 flex items-center justify-center text-amber-500">
-            <TrendingUp size={24} />
-          </div>
-          <h4 className="text-sm font-bold" style={{ color: 'var(--color-text-primary)' }}>
-            Estadísticas
-          </h4>
-          <p className="text-xs leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-            Gráficos circulares y comparativas
-          </p>
-        </div>
-
-        <div
-          className="rounded-3xl p-5 space-y-2.5 border"
-          style={{ backgroundColor: 'var(--color-bg-card)', borderColor: 'var(--color-border)' }}
-        >
-          <div className="w-10 h-10 rounded-2xl bg-cyan-500/10 flex items-center justify-center text-cyan-500">
-            <Smartphone size={24} />
-          </div>
-          <h4 className="text-sm font-bold" style={{ color: 'var(--color-text-primary)' }}>
-            Multiplataforma
-          </h4>
-          <p className="text-xs leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-            PWA iOS, Android y Navegador PC
-          </p>
-        </div>
-      </section>
+        )}
+      </div>
+      <button onClick={cerrar} aria-label="Cerrar aviso" className="grid place-items-center w-8 h-8 rounded-full" style={{ color: 'var(--faint)' }}>
+        <X size={18} />
+      </button>
     </div>
   )
 }

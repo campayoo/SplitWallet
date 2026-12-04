@@ -1,105 +1,209 @@
 /**
- * PaginaAjustes.tsx — Pantalla de ajustes
- * 
- * En la Fase 1, muestra información básica de la app.
- * En fases posteriores incluirá:
- * - Gestión de cuenta (login/registro con Supabase)
- * - Preferencias (moneda predeterminada, idioma)
- * - Exportar datos (CSV)
- * - Tema (aunque el modo claro/oscuro es automático)
- * - Información de la versión y créditos
+ * PaginaAjustes — perfil, apariencia, moneda, instalación y datos.
  */
-import { Info, Moon, Sun, Smartphone } from 'lucide-react'
-import { useState, useEffect } from 'react'
+import { useRef, type ReactNode } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { Download, Upload, Trash2, Smartphone, Sparkles, ChevronRight, Code, Share, SquarePlus } from 'lucide-react'
+import { db } from '../../db'
+import { CabeceraPagina } from '../../components/layout/AppLayout'
+import { Logo } from '../../components/layout/BarraNavegacion'
+import { Segmentado, Boton } from '../../components/ui'
+import { avisar, confirmar } from '../../components/ui/feedback'
+import { guardarAjustes, useAjustes, type Tema } from '../../lib/ajustes'
+import { exportarCopia, importarCopia, borrarTodo } from '../../lib/copia'
+import { cargarEjemplo } from '../../lib/ejemplo'
+import { esIOS, estaInstalada, instalar, usePuedeInstalar } from '../../lib/instalar'
+
+const MONEDAS = [
+  { id: 'EUR', texto: 'Euro (€)' },
+  { id: 'USD', texto: 'Dólar estadounidense ($)' },
+  { id: 'GBP', texto: 'Libra esterlina (£)' },
+  { id: 'CHF', texto: 'Franco suizo (CHF)' },
+  { id: 'MXN', texto: 'Peso mexicano ($)' },
+]
 
 export function PaginaAjustes() {
-  // Detectar el tema actual del sistema
-  const [temaOscuro, setTemaOscuro] = useState(false)
+  const ajustes = useAjustes()
+  const puedeInstalar = usePuedeInstalar()
+  const archivo = useRef<HTMLInputElement>(null)
+  const nMovimientos = useLiveQuery(() => db.transactions.count(), []) ?? 0
+  const nGrupos = useLiveQuery(() => db.groups.count(), []) ?? 0
+  const instalada = estaInstalada()
 
-  useEffect(() => {
-    // matchMedia escucha cambios en el tema del sistema operativo
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
-    setTemaOscuro(mediaQuery.matches)
-    
-    // Listener para cambios en tiempo real (si el usuario cambia el tema del sistema)
-    const handleChange = (e: MediaQueryListEvent) => setTemaOscuro(e.matches)
-    mediaQuery.addEventListener('change', handleChange)
-    
-    // Limpieza: quitar el listener cuando el componente se desmonte
-    return () => mediaQuery.removeEventListener('change', handleChange)
-  }, [])
+  const importar = async (f?: File) => {
+    if (!f) return
+    const ok = await confirmar({ titulo: 'Restaurar copia', texto: 'Se sustituirán todos los datos actuales por los de la copia.', confirmar: 'Restaurar', peligro: true })
+    if (!ok) return
+    try {
+      const n = await importarCopia(f)
+      avisar(`Copia restaurada (${n} registros)`)
+    } catch (e) {
+      avisar((e as Error).message)
+    } finally {
+      if (archivo.current) archivo.current.value = ''
+    }
+  }
+
+  const borrar = async () => {
+    const ok = await confirmar({ titulo: 'Borrar todos los datos', texto: 'Se borrarán movimientos, presupuestos, huchas y grupos de este dispositivo. Haz antes una copia si la quieres conservar.', confirmar: 'Borrar todo', peligro: true })
+    if (!ok) return
+    await borrarTodo()
+    await db.categories.count() // fuerza reapertura
+    location.reload()
+  }
 
   return (
-    <div className="px-4 py-6 space-y-4">
-      <h2 
-        className="text-xl font-bold"
-        style={{ color: 'var(--color-text-primary)' }}
-      >
-        Ajustes
-      </h2>
+    <div className="space-y-7">
+      <CabeceraPagina titulo="Ajustes" />
 
-      {/* Tarjeta de información de la app */}
-      <div 
-        className="rounded-2xl p-4 space-y-3 border"
-        style={{ 
-          backgroundColor: 'var(--color-bg-card)',
-          borderColor: 'var(--color-border)',
-        }}
-      >
-        <ItemAjuste
-          icono={temaOscuro ? <Moon size={20} /> : <Sun size={20} />}
-          titulo="Tema"
-          valor={temaOscuro ? 'Oscuro (automático)' : 'Claro (automático)'}
-        />
-        <Separador />
-        <ItemAjuste
-          icono={<Smartphone size={20} />}
-          titulo="Versión"
-          valor="1.0.0 — Fase 1"
-        />
-        <Separador />
-        <ItemAjuste
-          icono={<Info size={20} />}
-          titulo="Autor"
-          valor="Pablo — Portfolio DAM"
-        />
+      <Grupo titulo="Perfil">
+        <label className="flex items-center gap-3 px-4 min-h-14">
+          <span className="font-semibold w-24 shrink-0">Nombre</span>
+          <input className="flex-1 min-w-0 bg-transparent outline-none text-right" style={{ color: 'var(--muted)' }} placeholder="Tu nombre" value={ajustes.nombre} onChange={(e) => guardarAjustes({ nombre: e.target.value })} />
+        </label>
+      </Grupo>
+
+      <Grupo titulo="Apariencia">
+        <div className="p-3">
+          <Segmentado<Tema>
+            etiqueta="Tema"
+            valor={ajustes.tema}
+            onCambiar={(tema) => guardarAjustes({ tema })}
+            opciones={[
+              { valor: 'sistema', texto: 'Automático' },
+              { valor: 'claro', texto: 'Claro' },
+              { valor: 'oscuro', texto: 'Oscuro' },
+            ]}
+          />
+        </div>
+        <Fila titulo="Ocultar importes" detalle="Útil si enseñas el móvil">
+          <Interruptor activo={ajustes.ocultarImportes} onCambiar={(v) => guardarAjustes({ ocultarImportes: v })} etiqueta="Ocultar importes" />
+        </Fila>
+        <label className="flex items-center gap-3 px-4 min-h-14">
+          <span className="font-semibold flex-1">Moneda</span>
+          <select className="bg-transparent outline-none text-right" style={{ color: 'var(--muted)' }} value={ajustes.moneda} onChange={(e) => guardarAjustes({ moneda: e.target.value })}>
+            {MONEDAS.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.texto}
+              </option>
+            ))}
+          </select>
+        </label>
+      </Grupo>
+
+      <Grupo titulo="App en el móvil">
+        {instalada ? (
+          <Fila titulo="Instalada" detalle="Estás usando SplitWallet como app" icono={<Smartphone size={20} />} />
+        ) : puedeInstalar ? (
+          <div className="p-4 space-y-3">
+            <p style={{ color: 'var(--muted)' }}>Instálala para abrirla desde la pantalla de inicio, a pantalla completa y sin conexión.</p>
+            <Boton bloque onClick={() => instalar()}>
+              <Download size={18} /> Instalar SplitWallet
+            </Boton>
+          </div>
+        ) : (
+          <div className="p-4 space-y-3 text-[15px]">
+            <p className="font-semibold">{esIOS() ? 'En iPhone (Safari):' : 'Para instalarla:'}</p>
+            <ol className="space-y-2.5" style={{ color: 'var(--muted)' }}>
+              <li className="flex gap-2.5 items-center">
+                <Share size={18} className="shrink-0" /> {esIOS() ? 'Pulsa el botón Compartir' : 'Abre el menú del navegador (⋮)'}
+              </li>
+              <li className="flex gap-2.5 items-center">
+                <SquarePlus size={18} className="shrink-0" /> {esIOS() ? 'Elige «Añadir a pantalla de inicio»' : 'Elige «Instalar aplicación» o «Añadir a pantalla de inicio»'}
+              </li>
+            </ol>
+          </div>
+        )}
+      </Grupo>
+
+      <Grupo titulo="Tus datos" pie={`Se guardan solo en este dispositivo: ${nMovimientos} movimientos y ${nGrupos} grupos.`}>
+        <FilaBoton icono={<Download size={20} />} titulo="Exportar copia de seguridad" onClick={async () => {
+          await exportarCopia()
+          avisar('Copia descargada')
+        }} />
+        <FilaBoton icono={<Upload size={20} />} titulo="Restaurar una copia" onClick={() => archivo.current?.click()} />
+        <input ref={archivo} type="file" accept="application/json,.json" hidden onChange={(e) => importar(e.target.files?.[0])} />
+        {nMovimientos === 0 && nGrupos === 0 && (
+          <FilaBoton
+            icono={<Sparkles size={20} />}
+            titulo="Probar con datos de ejemplo"
+            onClick={async () => {
+              await cargarEjemplo(ajustes.nombre)
+              avisar('Datos de ejemplo cargados')
+            }}
+          />
+        )}
+        <FilaBoton icono={<Trash2 size={20} />} titulo="Borrar todos los datos" peligro onClick={borrar} />
+      </Grupo>
+
+      <div className="flex flex-col items-center gap-2 pt-2 pb-4 text-center">
+        <Logo tam={44} />
+        <p className="font-display font-extrabold text-lg">SplitWallet 2.0</p>
+        <p className="text-sm" style={{ color: 'var(--muted)' }}>
+          Hecho por Pablo Campayo Viñes · 2º DAM
+        </p>
+        <a href="https://github.com/campayoo/SplitWallet" target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-sm font-semibold min-h-10" style={{ color: 'var(--in)' }}>
+          <Code size={16} /> Código en GitHub
+        </a>
       </div>
-
-      {/* Créditos */}
-      <p 
-        className="text-xs text-center pt-4"
-        style={{ color: 'var(--color-text-tertiary)' }}
-      >
-        SplitWallet © 2026 · Hecho con React + TypeScript + Vite
-      </p>
     </div>
   )
 }
 
-/** Un item de la lista de ajustes */
-function ItemAjuste({ icono, titulo, valor }: { icono: React.ReactNode; titulo: string; valor: string }) {
+function Grupo({ titulo, pie, children }: { titulo: string; pie?: string; children: ReactNode }) {
   return (
-    <div className="flex items-center justify-between">
-      <div className="flex items-center gap-3">
-        <span style={{ color: 'var(--color-text-tertiary)' }}>{icono}</span>
-        <span 
-          className="text-sm font-medium"
-          style={{ color: 'var(--color-text-primary)' }}
-        >
-          {titulo}
-        </span>
-      </div>
-      <span 
-        className="text-sm"
-        style={{ color: 'var(--color-text-secondary)' }}
-      >
-        {valor}
+    <section>
+      <h3 className="text-sm font-semibold px-4 mb-1.5" style={{ color: 'var(--muted)' }}>
+        {titulo}
+      </h3>
+      <div className="card divide-y overflow-hidden [&>*]:border-[var(--line)]">{children}</div>
+      {pie && (
+        <p className="text-[13px] px-4 mt-1.5" style={{ color: 'var(--faint)' }}>
+          {pie}
+        </p>
+      )}
+    </section>
+  )
+}
+
+function Fila({ titulo, detalle, icono, children }: { titulo: string; detalle?: string; icono?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="flex items-center gap-3 px-4 min-h-14 py-2">
+      {icono && <span style={{ color: 'var(--muted)' }}>{icono}</span>}
+      <span className="flex-1">
+        <span className="block font-semibold">{titulo}</span>
+        {detalle && (
+          <span className="block text-[13px]" style={{ color: 'var(--muted)' }}>
+            {detalle}
+          </span>
+        )}
       </span>
+      {children}
     </div>
   )
 }
 
-/** Línea separadora entre items */
-function Separador() {
-  return <hr style={{ borderColor: 'var(--color-border)' }} className="border-t" />
+function FilaBoton({ icono, titulo, onClick, peligro }: { icono: ReactNode; titulo: string; onClick: () => void; peligro?: boolean }) {
+  return (
+    <button onClick={onClick} className="w-full flex items-center gap-3 px-4 min-h-14 text-left active:bg-[var(--surface-2)]" style={{ color: peligro ? 'var(--out)' : 'var(--text)' }}>
+      <span style={{ color: peligro ? 'var(--out)' : 'var(--muted)' }}>{icono}</span>
+      <span className="flex-1 font-semibold">{titulo}</span>
+      {!peligro && <ChevronRight size={18} style={{ color: 'var(--faint)' }} />}
+    </button>
+  )
+}
+
+function Interruptor({ activo, onCambiar, etiqueta }: { activo: boolean; onCambiar: (v: boolean) => void; etiqueta: string }) {
+  return (
+    <button
+      role="switch"
+      aria-checked={activo}
+      aria-label={etiqueta}
+      onClick={() => onCambiar(!activo)}
+      className="relative w-[52px] h-8 rounded-full transition shrink-0"
+      style={{ background: activo ? 'var(--color-mint)' : 'var(--surface-2)' }}
+    >
+      <span className="absolute top-1 w-6 h-6 rounded-full bg-white shadow transition-all" style={{ left: activo ? 24 : 4 }} />
+    </button>
+  )
 }

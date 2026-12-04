@@ -6,25 +6,45 @@ Proyecto desarrollado por **Pablo** como parte del portfolio para el ciclo forma
 
 ---
 
-## 📱 Características de la Fase 1 (Completada)
+## ✨ Qué hace (versión 2.0)
 
-- 🍎 **PWA nativa en iOS**: Configuración completa de Safari (`apple-mobile-web-app-capable`, `apple-touch-icon`, `status-bar-style: black-translucent`, y `viewport-fit=cover`).
-- 🛡️ **Safe Areas de iOS**: Respeta la isla dinámica, el notch y la barra de inicio inferior (`env(safe-area-inset-*)`).
-- ⚡ **Look & Feel de App Nativa**:
-  - Sin selección accidental de texto (`user-select: none`).
-  - Sin rebote elástico ni parpadeos grises de Safari (`-webkit-tap-highlight-color: transparent`).
-  - Botones táctiles adaptados a las directrices de Apple Human Interface (>44px).
-  - Efectos de cristal esmerilado (`backdrop-blur-lg`).
-- 🌓 **Tema Automático**: Detecta el modo claro/oscuro del sistema operativo (`prefers-color-scheme`) mediante variables CSS nativas.
-- 📶 **Offline-First Ready**: Service Worker generado con Workbox y `vite-plugin-pwa` con precaching de assets para arranque instantáneo sin conexión.
-- 🚀 **Despliegue Continuo**: Preparado con configuración optimizada para Vercel (`vercel.json`) con reescritura de rutas para SPA.
+### 💶 Finanzas personales
+- **Gastos e ingresos** con categorías editables (icono y color), método de pago, nota y sugerencias de conceptos ya usados.
+- **Movimientos**: lista por días, buscador (también en todos los meses), filtros por tipo, categoría y método de pago, y **exportación a CSV** lista para Excel.
+- **Análisis**: donut por categoría, comparativa con el mes anterior, gasto diario sin fijos con previsión de fin de mes, evolución de 6 meses y reparto por método de pago.
+- **Presupuestos**: límite global y **por categoría**, avisos al 80 % y al pasarse, y copia de los límites del mes anterior.
+- **Recurrentes**: nómina, alquiler o suscripciones se apuntan solos el día que toca (semanal, mensual o anual).
+- **Huchas**: metas de ahorro con fecha límite; la app calcula cuánto apartar al mes.
+
+### 👥 Grupos (estilo Splitwise)
+- Grupos para viajes, piso o cenas, con icono, color y personas.
+- Gastos compartidos con reparto **a partes iguales, por importes exactos o por partes**.
+- Saldos de cada persona y **simplificación de deudas** (el mínimo de pagos para quedar en paz).
+- Registrar pagos («Saldar»), anularlos, **compartir el resumen por WhatsApp**, exportar CSV, archivar y borrar.
+- Opción de llevar «mi parte» de un gasto compartido a los gastos personales.
+
+### ⚙️ Ajustes
+- Nombre, tema **automático / claro / oscuro**, moneda y modo «ocultar importes».
+- **Copia de seguridad** (exportar / restaurar JSON) y borrado de datos.
+- Datos de ejemplo para probar la app en un clic.
+
+### 📲 App instalable (PWA)
+- Botón **Instalar** en Android / Chrome y guía para iPhone.
+- Funciona **sin conexión** (service worker con precache y rutas offline).
+- Accesos directos al mantener pulsado el icono: *Nuevo gasto*, *Nuevo ingreso*, *Gasto compartido*.
+- Diseño nativo: barra inferior con botón + central, hojas inferiores, safe areas de iOS y modo oscuro.
+
+Todos los datos se guardan **solo en el dispositivo** (IndexedDB con Dexie).
 
 ---
 
 ## 🛠️ Stack Tecnológico
 
 - **Frontend**: React 19 + TypeScript + Vite
-- **Estilos**: Tailwind CSS v4 + Variables CSS nativas
+- **Estilos**: Tailwind CSS v4 + variables CSS (tema claro/oscuro)
+- **Datos**: IndexedDB con Dexie.js
+- **Gráficas**: Recharts
+- **Tests**: Vitest (lógica de presupuestos, grupos, recurrentes y metas)
 - **Iconografía**: Lucide React
 - **Navegación**: React Router DOM v7
 - **PWA**: vite-plugin-pwa + Workbox

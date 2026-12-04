@@ -1,32 +1,42 @@
 /**
- * AppLayout.tsx — Layout responsivo adaptado para móvil y ordenador
+ * AppLayout — estructura de la app
+ * - Móvil: contenido a pantalla completa + barra inferior con botón "+" central
+ * - Escritorio (md+): barra lateral fija a la izquierda
  */
 import type { ReactNode } from 'react'
-import { BarraNavegacion } from './BarraNavegacion'
-import { Cabecera } from './Cabecera'
+import { useLocation } from 'react-router-dom'
+import { BarraNavegacion, BarraLateral } from './BarraNavegacion'
 
-interface AppLayoutProps {
-  children: ReactNode
-}
-
-export function AppLayout({ children }: AppLayoutProps) {
+export function AppLayout({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation()
   return (
-    <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--color-bg-primary)' }}>
-      {/* Cabecera superior (adaptada tanto para móvil como escritorio) */}
-      <Cabecera />
-
-      {/* Contenedor principal con límite de ancho responsivo y centrado */}
+    <div className="h-full flex">
+      <BarraLateral />
       <main
-        className="flex-1 overflow-y-auto pb-20 md:pb-8 scroll-container"
-        style={{ backgroundColor: 'var(--color-bg-secondary)' }}
+        key={pathname}
+        id="contenido"
+        className="flex-1 scroll-area safe-top pb-[calc(104px+env(safe-area-inset-bottom))] md:pb-10"
       >
-        <div className="max-w-5xl mx-auto w-full">
-          {children}
-        </div>
+        <div className="max-w-3xl xl:max-w-5xl mx-auto w-full px-4 sm:px-6 md:px-10">{children}</div>
       </main>
-
-      {/* Barra inferior exclusiva de móviles (oculta en md:flex) */}
       <BarraNavegacion />
     </div>
+  )
+}
+
+/** Cabecera grande de cada pantalla (estilo iOS) */
+export function CabeceraPagina({ titulo, subtitulo, accion }: { titulo: string; subtitulo?: ReactNode; accion?: ReactNode }) {
+  return (
+    <header className="flex items-end justify-between gap-3 pt-5 md:pt-10 pb-4">
+      <div className="min-w-0">
+        {subtitulo && (
+          <p className="text-sm font-medium mb-0.5" style={{ color: 'var(--muted)' }}>
+            {subtitulo}
+          </p>
+        )}
+        <h1 className="text-[32px] md:text-4xl font-extrabold leading-tight truncate">{titulo}</h1>
+      </div>
+      {accion && <div className="shrink-0 pb-1">{accion}</div>}
+    </header>
   )
 }

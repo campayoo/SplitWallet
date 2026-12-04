@@ -1,55 +1,104 @@
 /**
- * BarraNavegacion.tsx — Navegación inferior
- * Se oculta automáticamente en pantallas de escritorio (md:hidden)
- * donde la navegación ya está presente en la barra superior.
+ * Navegación
+ * - BarraNavegacion: barra inferior en móvil con el botón "+" en el centro
+ * - BarraLateral: menú lateral en escritorio
  */
-import { useLocation, useNavigate } from 'react-router-dom'
-import { Home, Receipt, Users, Settings } from 'lucide-react'
+import { NavLink } from 'react-router-dom'
+import { House, ReceiptText, Users, Settings, Plus, type LucideIcon } from 'lucide-react'
+import { abrirHoja } from '../../lib/acciones'
 
-const PESTANAS = [
-  { ruta: '/', icono: Home, etiqueta: 'Inicio' },
-  { ruta: '/personal', icono: Receipt, etiqueta: 'Personal' },
+const PESTANAS: { ruta: string; icono: LucideIcon; etiqueta: string }[] = [
+  { ruta: '/', icono: House, etiqueta: 'Inicio' },
+  { ruta: '/personal', icono: ReceiptText, etiqueta: 'Personal' },
   { ruta: '/grupos', icono: Users, etiqueta: 'Grupos' },
   { ruta: '/ajustes', icono: Settings, etiqueta: 'Ajustes' },
-] as const
+]
+
+function Pestana({ ruta, icono: Icono, etiqueta }: (typeof PESTANAS)[number]) {
+  return (
+    <NavLink
+      to={ruta}
+      end={ruta === '/'}
+      className="flex-1 flex flex-col items-center justify-center gap-1 min-h-12 text-[11px] font-semibold"
+      style={({ isActive }) => ({ color: isActive ? 'var(--text)' : 'var(--faint)' })}
+    >
+      {({ isActive }) => (
+        <>
+          <Icono size={23} strokeWidth={isActive ? 2.4 : 1.8} />
+          {etiqueta}
+        </>
+      )}
+    </NavLink>
+  )
+}
 
 export function BarraNavegacion() {
-  const location = useLocation()
-  const navigate = useNavigate()
-
   return (
     <nav
-      className="md:hidden safe-area-bottom fixed bottom-0 left-0 right-0 z-50 backdrop-blur-lg border-t"
-      style={{
-        backgroundColor: 'var(--color-nav-bg)',
-        borderColor: 'var(--color-nav-border)',
-      }}
+      aria-label="Principal"
+      className="md:hidden fixed bottom-0 inset-x-0 z-50 safe-bottom backdrop-blur-xl border-t"
+      style={{ background: 'var(--nav)', borderColor: 'var(--line)' }}
     >
-      <div className="flex justify-around items-center h-16 max-w-lg mx-auto">
-        {PESTANAS.map((pestana) => {
-          const estaActiva = location.pathname === pestana.ruta
-          const Icono = pestana.icono
-
-          return (
-            <button
-              key={pestana.ruta}
-              onClick={() => navigate(pestana.ruta)}
-              className="flex flex-col items-center justify-center gap-0.5 min-w-[64px] min-h-[44px] transition-colors duration-200"
-              aria-label={pestana.etiqueta}
-              aria-current={estaActiva ? 'page' : undefined}
-              style={{
-                color: estaActiva ? '#6366f1' : 'var(--color-text-tertiary)',
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-              }}
-            >
-              <Icono size={22} strokeWidth={estaActiva ? 2.5 : 1.5} />
-              <span className="text-[11px] font-medium">{pestana.etiqueta}</span>
-            </button>
-          )
-        })}
+      <div className="flex items-center h-[68px] px-2 max-w-lg mx-auto">
+        <Pestana {...PESTANAS[0]} />
+        <Pestana {...PESTANAS[1]} />
+        <div className="flex-1 flex justify-center">
+          <button
+            onClick={() => abrirHoja({ tipo: 'menu' })}
+            aria-label="Añadir"
+            className="grid place-items-center w-14 h-14 -mt-7 rounded-[20px] text-[#06261c] transition active:scale-90"
+            style={{ background: 'var(--color-mint)', boxShadow: '0 10px 24px -6px rgba(20,184,138,.6), 0 0 0 5px var(--bg)' }}
+          >
+            <Plus size={28} strokeWidth={2.6} />
+          </button>
+        </div>
+        <Pestana {...PESTANAS[2]} />
+        <Pestana {...PESTANAS[3]} />
       </div>
     </nav>
+  )
+}
+
+export function BarraLateral() {
+  return (
+    <aside className="hidden md:flex flex-col w-60 lg:w-64 shrink-0 border-r px-4 py-7 gap-1" style={{ borderColor: 'var(--line)', background: 'var(--surface)' }}>
+      <div className="flex items-center gap-2.5 px-3 mb-7">
+        <Logo />
+        <span className="font-display text-xl font-extrabold tracking-tight">SplitWallet</span>
+      </div>
+      {PESTANAS.map(({ ruta, icono: Icono, etiqueta }) => (
+        <NavLink
+          key={ruta}
+          to={ruta}
+          end={ruta === '/'}
+          className="flex items-center gap-3 px-3 min-h-11 rounded-xl text-[15px] font-semibold transition"
+          style={({ isActive }) => ({
+            background: isActive ? 'var(--surface-2)' : 'transparent',
+            color: isActive ? 'var(--text)' : 'var(--muted)',
+          })}
+        >
+          <Icono size={20} />
+          {etiqueta}
+        </NavLink>
+      ))}
+      <button
+        onClick={() => abrirHoja({ tipo: 'menu' })}
+        className="mt-6 flex items-center justify-center gap-2 min-h-12 rounded-2xl font-bold text-[#06261c] transition active:scale-[.98]"
+        style={{ background: 'var(--color-mint)' }}
+      >
+        <Plus size={20} strokeWidth={2.6} /> Añadir
+      </button>
+    </aside>
+  )
+}
+
+/** Logotipo: dos mitades de un ticket */
+export function Logo({ tam = 34 }: { tam?: number }) {
+  return (
+    <svg width={tam} height={tam} viewBox="0 0 40 40" aria-hidden>
+      <rect width="40" height="40" rx="12" fill="#16193A" />
+      <path d="M10 12h9v16h-9a2 2 0 0 1-2-2v-3a3 3 0 0 0 0-6v-3a2 2 0 0 1 2-2z" fill="#14B88A" />
+      <path d="M21 12h9a2 2 0 0 1 2 2v3a3 3 0 0 0 0 6v3a2 2 0 0 1-2 2h-9z" fill="#F4F6FF" />
+    </svg>
   )
 }

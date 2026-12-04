@@ -21,36 +21,31 @@ export default defineConfig({
       // Manifiesto de la PWA — es lo que el navegador lee para saber
       // cómo instalar la app y cómo mostrarla
       manifest: {
-        name: 'SplitWallet — Gestor de Gastos',
+        name: 'SplitWallet — Gastos y cuentas compartidas',
         short_name: 'SplitWallet',
-        description: 'Gestiona tus gastos personales y divide cuentas con amigos en viajes',
-        theme_color: '#6366f1',
-        background_color: '#0f172a',
+        description: 'Controla tus gastos, presupuestos y huchas, y divide cuentas con amigos sin líos.',
+        lang: 'es',
+        theme_color: '#16193A',
+        background_color: '#F2F4F8',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',
         scope: '/',
-        categories: ['finance', 'lifestyle'],
+        id: '/',
+        categories: ['finance', 'productivity', 'lifestyle'],
         icons: [
-          {
-            src: '/icons/icon-192x192.png',
-            sizes: '192x192',
-            type: 'image/png',
-          },
-          {
-            src: '/icons/icon-512x512.png',
-            sizes: '512x512',
-            type: 'image/png',
-          },
-          {
-            src: '/icons/icon-512x512.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'maskable',
-          },
+          { src: '/icons/icon-192x192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/icons/icon-512x512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/icons/icon-maskable-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+        // Accesos directos al mantener pulsado el icono (Android)
+        shortcuts: [
+          { name: 'Nuevo gasto', short_name: 'Gasto', url: '/?accion=gasto', icons: [{ src: '/icons/icon-192x192.png', sizes: '192x192' }] },
+          { name: 'Nuevo ingreso', short_name: 'Ingreso', url: '/?accion=ingreso', icons: [{ src: '/icons/icon-192x192.png', sizes: '192x192' }] },
+          { name: 'Gasto compartido', short_name: 'Compartido', url: '/?accion=grupo', icons: [{ src: '/icons/icon-192x192.png', sizes: '192x192' }] },
         ],
       },
-      
+
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
       },

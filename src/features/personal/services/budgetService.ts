@@ -107,3 +107,23 @@ export function compararConMesAnterior(
     haAumentado: diferencia > 0,
   }
 }
+
+/** Borra un presupuesto (global o de categoría) de un mes */
+export async function eliminarPresupuesto(monthYear: string, categoryId?: string): Promise<void> {
+  const lista = await db.budgets.where('monthYear').equals(monthYear).toArray()
+  const b = lista.find((x) => (categoryId ? x.categoryId === categoryId : !x.categoryId))
+  if (b?.id) await db.budgets.delete(b.id)
+}
+
+/** Copia todos los presupuestos de un mes a otro (los que ya existan se mantienen) */
+export async function copiarPresupuestos(desde: string, hacia: string): Promise<number> {
+  const origen = await db.budgets.where('monthYear').equals(desde).toArray()
+  const destino = await db.budgets.where('monthYear').equals(hacia).toArray()
+  let copiados = 0
+  for (const b of origen) {
+    if (destino.some((d) => (d.categoryId ?? '') === (b.categoryId ?? ''))) continue
+    await db.budgets.add({ id: generarUUID(), monthYear: hacia, categoryId: b.categoryId, limitAmount: b.limitAmount })
+    copiados++
+  }
+  return copiados
+}

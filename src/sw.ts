@@ -1,15 +1,20 @@
 /// <reference lib="webworker" />
-import { precacheAndRoute, cleanupOutdatedCaches } from 'workbox-precaching'
+/**
+ * Service worker de SplitWallet
+ * - Precachea todos los archivos de la app: abre al instante y funciona sin conexión
+ * - Cualquier ruta (/personal, /grupos/123…) sirve index.html también offline
+ */
+import { precacheAndRoute, cleanupOutdatedCaches, createHandlerBoundToURL } from 'workbox-precaching'
+import { NavigationRoute, registerRoute } from 'workbox-routing'
 import { clientsClaim } from 'workbox-core'
 
 declare const self: ServiceWorkerGlobalScope
 
-// Forzar activación inmediata del service worker
 self.skipWaiting()
 clientsClaim()
-
-// Limpiar cachés antiguas de versiones previas
 cleanupOutdatedCaches()
 
-// self.__WB_MANIFEST es inyectado automáticamente por VitePWA en tiempo de compilación
+// self.__WB_MANIFEST lo rellena VitePWA al compilar
 precacheAndRoute(self.__WB_MANIFEST)
+
+registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html')))
