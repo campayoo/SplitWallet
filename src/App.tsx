@@ -6,12 +6,14 @@ import { useEffect } from 'react'
 import { BrowserRouter, HashRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
 import { HojasGlobales } from './components/layout/HojasGlobales'
+import { PantallaBloqueo } from './components/layout/PantallaBloqueo'
 import { Avisos, Confirmaciones, avisar } from './components/ui/feedback'
 import { PaginaInicio } from './features/inicio/PaginaInicio'
 import { PaginaPersonal } from './features/personal/PaginaPersonal'
 import { PaginaGrupos } from './features/groups/PaginaGrupos'
 import { PaginaGrupo } from './features/groups/PaginaGrupo'
 import { PaginaAjustes } from './features/ajustes/PaginaAjustes'
+import { PaginaInforme } from './features/informe/PaginaInforme'
 import { inicializarDatosDefecto } from './db'
 import { procesarRecurrentes } from './features/personal/services/planService'
 import { aplicarTema } from './lib/ajustes'
@@ -46,12 +48,14 @@ function App() {
           <Route path="/grupos" element={<PaginaGrupos />} />
           <Route path="/grupos/:id" element={<PaginaGrupo />} />
           <Route path="/ajustes" element={<PaginaAjustes />} />
+          <Route path="/informe" element={<PaginaInforme />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AppLayout>
       <HojasGlobales />
       <Avisos />
       <Confirmaciones />
+      <PantallaBloqueo />
     </Router>
   )
 }

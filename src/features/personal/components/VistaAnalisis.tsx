@@ -8,7 +8,8 @@
 import { useMemo } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
-import { TrendingUp, TrendingDown, PieChart as IconoDonut } from 'lucide-react'
+import { TrendingUp, TrendingDown, PieChart as IconoDonut, FileText, ChevronRight } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { db } from '../../../db'
 import { Importe, TituloSeccion, Vacio, Progreso } from '../../../components/ui'
 import { ChipCategoria } from '../../../components/common/IconoCategoria'
@@ -23,6 +24,7 @@ const NOMBRES_PAGO: Record<string, string> = { tarjeta: 'Tarjeta', efectivo: 'Ef
 
 export function VistaAnalisis({ mes }: { mes: Date }) {
   useAjustes() // re-render si cambia la moneda
+  const navigate = useNavigate()
   const desde = claveMes(sumarMeses(mes, -5))
   const hasta = claveMes(mes)
   const categorias = useLiveQuery(() => db.categories.toArray(), []) ?? []
@@ -82,6 +84,19 @@ export function VistaAnalisis({ mes }: { mes: Date }) {
       </div>
 
       <EstadisticasPeriodo mes={mes} />
+
+      <button onClick={() => navigate(`/informe?mes=${hasta}`)} className="card w-full p-4 flex items-center gap-3 text-left active:scale-[.99] transition">
+        <span className="grid place-items-center w-11 h-11 rounded-2xl" style={{ background: 'var(--surface-2)', color: 'var(--muted)' }}>
+          <FileText size={21} />
+        </span>
+        <span className="flex-1">
+          <span className="block font-bold">Informe del mes en PDF</span>
+          <span className="block text-sm" style={{ color: 'var(--muted)' }}>
+            Resumen, categorías y todos los movimientos, listo para guardar o imprimir
+          </span>
+        </span>
+        <ChevronRight size={20} style={{ color: 'var(--faint)' }} />
+      </button>
 
       {/* Por categoría */}
       <section>

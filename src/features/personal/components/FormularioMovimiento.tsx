@@ -6,12 +6,16 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CreditCard, Banknote, Zap, ArrowRightLeft, Tag, Trash2, Repeat, Copy, Users, Undo2 } from 'lucide-react'
+import { CreditCard, Banknote, Zap, ArrowRightLeft, Tag, Trash2, Repeat, Copy, Users, Undo2, Globe } from 'lucide-react'
 import { db } from '../../../db'
 import { Sheet, Boton, Segmentado, Campo, ChipEditando, Importe } from '../../../components/ui'
 import { avisar } from '../../../components/ui/feedback'
 import { IconoCategoria, ChipCategoria } from '../../../components/common/IconoCategoria'
-import { leerImporte } from '../../../lib/dinero'
+import { leerImporte, leerTasa, redondear } from '../../../lib/dinero'
+import { simbolo, ultimaDivisa, recordarDivisa, enDivisa } from '../../../lib/divisas'
+import { SelectorDivisa } from '../../../components/ui/SelectorDivisa'
+import { FotoTicket, type EstadoFoto } from '../../../components/ui/FotoTicket'
+import { guardarAdjunto, borrarAdjunto, obtenerAdjunto } from '../../../lib/adjuntos'
 import { fechaRelativa, hoyIso } from '../../../lib/fechas'
 import { useAjustes } from '../../../lib/ajustes'
 import { crearTransaccion, actualizarTransaccion, eliminarTransaccion } from '../services/transactionService'
@@ -26,7 +30,6 @@ const METODOS: { id: PaymentMethod; texto: string; icono: typeof CreditCard }[] 
   { id: 'otro', texto: 'Otro', icono: Tag },
 ]
 
-const SIMBOLOS: Record<string, string> = { EUR: '€', USD: '$', GBP: '£', CHF: 'CHF', MXN: '$', JPY: '¥' }
 
 interface Props {
   abierto: boolean
@@ -47,6 +50,11 @@ export function FormularioMovimiento({ abierto, tipoInicial, editar, fechaInicia
   const [fecha, setFecha] = useState(hoyIso())
   const [nota, setNota] = useState('')
   const [repetir, setRepetir] = useState<Frequency | ''>('')
+  const [divisa, setDivisa] = useState(moneda)
+  const [tasa, setTasa] = useState('1')
+  const [verDivisa, setVerDivisa] = useState(false)
+  const [foto, setFoto] = useState<EstadoFoto>({ tipo: 'sin-cambios' })
+  const fotoActual = useLiveQuery(async () => (editar?.id && editar.hasReceipt ? obtenerAdjunto(editar.id) : undefined), [editar?.id, editar?.hasReceipt])
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
 
@@ -60,6 +68,12 @@ export function FormularioMovimiento({ abierto, tipoInicial, editar, fechaInicia
     setFecha(editar?.date ?? fechaInicial ?? hoyIso())
     setNota(editar?.note ?? '')
     setRepetir('')
+    setFoto({ tipo: 'sin-cambios' })
+    setDivisa(editar?.original?.currency ?? moneda)
+    setTasa(editar?.original ? String(editar.original.rate).replace('.', ',') : '1')
+    setVerDivisa(!!editar?.original || !!ultimaDivisa())
+    if (!editar && ultimaDivisa()) setDivisa(ultimaDivisa()!)
+    if (editar?.original) setImporte(String(editar.original.amount).replace('.', ','))
     setError('')
   }, [abierto, editar, tipoInicial, fechaInicial])
 
@@ -83,7 +97,9 @@ export function FormularioMovimiento({ abierto, tipoInicial, editar, fechaInicia
   // ¿Ha cambiado algo respecto al original?
   const cambios = editar
     ? [
-        leerImporte(importe) !== editar.amount && 'importe',
+        leerImporte(importe) !== (editar.original?.amount ?? editar.amount) && 'importe',
+        divisa !== (editar.original?.currency ?? moneda) && 'moneda',
+        foto.tipo !== 'sin-cambios' && 'foto',
         tipo !== editar.type && 'tipo',
         categoria !== editar.categoryId && 'categoría',
         metodo !== editar.paymentMethod && 'pago',
@@ -95,8 +111,11 @@ export function FormularioMovimiento({ abierto, tipoInicial, editar, fechaInicia
   const restaurar = () => {
     if (!editar) return
     setTipo(editar.type)
-    setImporte(String(editar.amount).replace('.', ','))
+    setImporte(String(editar.original?.amount ?? editar.amount).replace('.', ','))
+    setDivisa(editar.original?.currency ?? moneda)
+    setTasa(editar.original ? String(editar.original.rate).replace('.', ',') : '1')
     setCategoria(editar.categoryId)
+    setFoto({ tipo: 'sin-cambios' })
     setMetodo(editar.paymentMethod)
     setFecha(editar.date)
     setNota(editar.note ?? '')
@@ -104,7 +123,7 @@ export function FormularioMovimiento({ abierto, tipoInicial, editar, fechaInicia
 
   const duplicar = async () => {
     if (!editar) return
-    await crearTransaccion({ amount: editar.amount, type: editar.type, categoryId: editar.categoryId, paymentMethod: editar.paymentMethod, date: hoyIso(), note: editar.note })
+    await crearTransaccion({ amount: editar.amount, type: editar.type, categoryId: editar.categoryId, paymentMethod: editar.paymentMethod, date: hoyIso(), note: editar.note, original: editar.original })
     avisar('Duplicado con fecha de hoy')
     onCerrar()
   }
@@ -114,13 +133,32 @@ export function FormularioMovimiento({ abierto, tipoInicial, editar, fechaInicia
     if (!(valor > 0)) return setError('Escribe un importe mayor que 0.')
     if (!categoria) return setError('Elige una categoría.')
     setGuardando(true)
-    const datos = { amount: valor, type: tipo, categoryId: categoria, paymentMethod: metodo, date: fecha, note: nota.trim() || undefined }
+    const extranjera = divisa !== moneda
+    const rate = leerTasa(tasa)
+    if (extranjera && !(rate > 0)) return setError('Escribe el tipo de cambio.')
+    const datos = {
+      amount: extranjera ? redondear(valor * rate) : valor,
+      type: tipo,
+      categoryId: categoria,
+      paymentMethod: metodo,
+      date: fecha,
+      note: nota.trim() || undefined,
+      original: extranjera ? { amount: valor, currency: divisa, rate } : undefined,
+      hasReceipt: foto.tipo === 'nueva' ? true : foto.tipo === 'quitar' ? false : editar?.hasReceipt,
+    }
+    recordarDivisa(divisa)
     try {
+      const guardarFoto = async (id: string) => {
+        if (foto.tipo === 'nueva') await guardarAdjunto(id, foto.blob)
+        if (foto.tipo === 'quitar') await borrarAdjunto(id)
+      }
       if (editar?.id) {
         await actualizarTransaccion(editar.id, datos)
+        await guardarFoto(editar.id)
         avisar('Movimiento actualizado')
       } else {
-        await crearTransaccion(datos)
+        const nuevo = await crearTransaccion(datos)
+        if (nuevo.id) await guardarFoto(nuevo.id)
         if (repetir) {
           await guardarRecurrente({
             type: tipo,
@@ -201,6 +239,11 @@ export function FormularioMovimiento({ abierto, tipoInicial, editar, fechaInicia
               </div>
               <div className="text-right shrink-0">
                 <Importe valor={editar.type === 'gasto' ? -editar.amount : editar.amount} tono={editar.type === 'ingreso' ? 'in' : undefined} signo className="font-extrabold" />
+                {editar.original && (
+                  <span className="num block text-[12px]" style={{ color: 'var(--faint)' }}>
+                    {enDivisa(editar.original.amount, editar.original.currency)}
+                  </span>
+                )}
                 {cambios.length > 0 && (
                   <button onClick={restaurar} className="flex items-center gap-1 text-[12px] font-semibold mt-1 ml-auto" style={{ color: 'var(--warn)' }}>
                     <Undo2 size={13} /> Restaurar
@@ -244,7 +287,7 @@ export function FormularioMovimiento({ abierto, tipoInicial, editar, fechaInicia
             style={{ color }}
           />
           <span className="num text-3xl font-bold" style={{ color: 'var(--faint)' }}>
-            {SIMBOLOS[moneda] ?? moneda}
+            {simbolo(divisa)}
           </span>
         </label>
         {error && (
@@ -281,6 +324,22 @@ export function FormularioMovimiento({ abierto, tipoInicial, editar, fechaInicia
           </div>
         </fieldset>
 
+        {verDivisa ? (
+          <SelectorDivisa
+            divisa={divisa}
+            tasa={tasa}
+            importe={leerImporte(importe) || 0}
+            onCambiar={(d, t) => {
+              setDivisa(d)
+              setTasa(t)
+            }}
+          />
+        ) : (
+          <button type="button" onClick={() => setVerDivisa(true)} className="-mt-3 mx-auto flex items-center gap-1.5 text-[13px] font-semibold min-h-8 px-3 rounded-full" style={{ color: 'var(--muted)', background: 'var(--surface-2)' }}>
+            <Globe size={14} /> ¿Pagado en otra moneda?
+          </button>
+        )}
+
         <Campo etiqueta="Concepto">
           <input className="field" placeholder={tipo === 'gasto' ? 'Mercadona, gasolina, cena…' : 'Nómina, venta en Wallapop…'} value={nota} onChange={(e) => setNota(e.target.value)} />
         </Campo>
@@ -308,6 +367,8 @@ export function FormularioMovimiento({ abierto, tipoInicial, editar, fechaInicia
             </select>
           </Campo>
         </div>
+
+        <FotoTicket actual={fotoActual} estado={foto} onCambiar={setFoto} />
 
         {!editar && (
           <div className="card p-3.5 flex items-center gap-3">

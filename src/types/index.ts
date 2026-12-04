@@ -31,6 +31,23 @@ export interface Transaction {
   createdAt: number
   recurringId?: string // Si lo generó una regla recurrente
   groupExpenseId?: string // Si viene de "mi parte" de un gasto de grupo
+  original?: ImporteOriginal // Si se pagó en otra moneda
+  hasReceipt?: boolean // Tiene foto del ticket (tabla adjuntos)
+}
+
+/** Importe pagado en otra moneda: amount guarda ya el valor convertido */
+export interface ImporteOriginal {
+  amount: number
+  currency: string // 'GBP', 'USD'...
+  rate: number // 1 unidad de currency = rate en la moneda principal
+}
+
+/** Foto de un ticket o factura, guardada aparte para no cargar las listas */
+export interface Adjunto {
+  id: string
+  ownerId: string // id del movimiento o del gasto de grupo
+  blob: Blob
+  createdAt: number
 }
 
 export interface FinancialSummary {
@@ -121,6 +138,8 @@ export interface GroupExpense {
   date: string // 'YYYY-MM-DD'
   createdAt: number
   isSettlement?: boolean // true = pago para saldar deudas (paidBy paga a shares[0])
+  original?: ImporteOriginal
+  hasReceipt?: boolean
 }
 
 /** Transferencia sugerida para saldar el grupo */

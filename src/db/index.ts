@@ -13,6 +13,7 @@ import type {
   SavingsGoal,
   Group,
   GroupExpense,
+  Adjunto,
 } from '../types'
 
 export const CATEGORIAS_DEFECTO: Category[] = [
@@ -47,6 +48,7 @@ export class SplitWalletDatabase extends Dexie {
   goals!: Table<SavingsGoal, string>
   groups!: Table<Group, string>
   groupExpenses!: Table<GroupExpense, string>
+  adjuntos!: Table<Adjunto, string>
 
   constructor() {
     super('SplitWalletDB')
@@ -80,6 +82,11 @@ export class SplitWalletDatabase extends Dexie {
           if (!(await tabla.get(cat.id))) await tabla.add(cat)
         }
       })
+
+    // Versión 4: fotos de tickets
+    this.version(4).stores({
+      adjuntos: 'id, ownerId, createdAt',
+    })
   }
 }
 

@@ -21,6 +21,12 @@ Proyecto desarrollado por **Pablo** como parte del portfolio para el ciclo forma
 - **Presupuestos**: límite global y **por categoría**, avisos al 80 % y al pasarse, y copia de los límites del mes anterior.
 - **Recurrentes**: nómina, alquiler o suscripciones se apuntan solos el día que toca (semanal, mensual o anual).
 - **Huchas**: metas de ahorro con fecha límite; la app calcula cuánto apartar al mes.
+- **Calendario de gastos**: cada día coloreado según lo gastado; toca un día para ver o añadir movimientos.
+- **Estadísticas** por día, semana, mes y año, y qué día de la semana gastas más.
+- **Informe del mes en PDF** (página imprimible, sin librerías).
+- **Gastos en otra moneda** con el cambio oficial del BCE (o manual sin conexión).
+- **Foto del ticket** en gastos personales y de grupo.
+- **Editar con seguridad**: panel distinto con el original, «Restaurar» y «Duplicar»; deslizar para borrar con «Deshacer».
 
 ### 👥 Grupos (estilo Splitwise)
 - Grupos para viajes, piso o cenas, con icono, color y personas.
@@ -31,6 +37,7 @@ Proyecto desarrollado por **Pablo** como parte del portfolio para el ciclo forma
 
 ### ⚙️ Ajustes
 - Nombre, tema **automático / claro / oscuro**, moneda y modo «ocultar importes».
+- **Bloqueo con PIN y huella / Face ID** (WebAuthn) al abrir o volver a la app.
 - **Copia de seguridad** (exportar / restaurar JSON) y borrado de datos.
 - Datos de ejemplo para probar la app en un clic.
 
@@ -38,7 +45,8 @@ Proyecto desarrollado por **Pablo** como parte del portfolio para el ciclo forma
 - Botón **Instalar** en Android / Chrome y guía para iPhone.
 - Funciona **sin conexión** (service worker con precache y rutas offline).
 - Accesos directos al mantener pulsado el icono: *Nuevo gasto*, *Nuevo ingreso*, *Gasto compartido*.
-- Diseño nativo: barra inferior con botón + central, hojas inferiores, safe areas de iOS y modo oscuro.
+- Diseño nativo: pantalla de carga, barra inferior con botón + central, hojas inferiores, título compacto al hacer scroll, vibración al guardar, safe areas de iOS y modo oscuro.
+- Fuente DM Sans incluida en la app (funciona sin conexión).
 
 Todos los datos se guardan **solo en el dispositivo** (IndexedDB con Dexie).
 

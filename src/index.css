@@ -252,6 +252,11 @@
 .anim-toast {
   animation: toast 0.25s ease-out;
 }
+@keyframes temblar {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-8px); }
+  40%, 80% { transform: translateX(8px); }
+}
 @keyframes pagina {
   from {
     opacity: 0;
@@ -270,5 +275,105 @@
   }
   * {
     transition-duration: 0s !important;
+  }
+}
+
+/* ---------- Informe imprimible (PDF) ---------- */
+.informe {
+  background: #fff;
+  color: #16193a;
+  border-radius: 18px;
+  padding: 32px;
+  box-shadow: var(--shadow);
+  font-size: 13px;
+}
+.informe-h2 {
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: none;
+  margin-bottom: 8px;
+  color: #16193a;
+}
+.informe-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.informe-tabla td,
+.informe-tabla th {
+  padding: 6px 4px;
+  border-bottom: 1px solid #e3e6ee;
+  text-align: left;
+}
+.informe-tabla th {
+  font-size: 11px;
+  color: #5d6385;
+  font-weight: 700;
+}
+.informe-tabla tfoot td {
+  border-bottom: 0;
+  border-top: 2px solid #16193a;
+  font-weight: 800;
+}
+.informe-movs {
+  font-size: 11.5px;
+}
+@media (max-width: 640px) {
+  .informe {
+    padding: 18px;
+    overflow-x: auto;
+  }
+  .informe .grid-cols-4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .informe .informe-bloque.grid-cols-2,
+  .informe .grid-cols-2.informe-bloque {
+    grid-template-columns: 1fr;
+  }
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  html,
+  body,
+  #root,
+  #contenido {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  aside,
+  nav,
+  .no-imprimir,
+  #carga {
+    display: none !important;
+  }
+  #contenido {
+    padding: 0 !important;
+  }
+  #contenido > div {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  .informe {
+    box-shadow: none;
+    padding: 0;
+    border-radius: 0;
+  }
+  .informe .grid-cols-4 {
+    grid-template-columns: repeat(4, 1fr) !important;
+  }
+  .informe .grid-cols-2 {
+    grid-template-columns: 1fr 1fr !important;
+  }
+  .informe-bloque,
+  tr {
+    break-inside: avoid;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }

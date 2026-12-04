@@ -1,9 +1,10 @@
 /**
  * PaginaAjustes — perfil, apariencia, moneda, instalación y datos.
  */
-import { useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Download, Upload, Trash2, Smartphone, Sparkles, ChevronRight, Code, Share, SquarePlus, BookOpen } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { Download, Upload, Trash2, Smartphone, Sparkles, ChevronRight, Code, Share, SquarePlus, BookOpen, Lock, Fingerprint, FileText } from 'lucide-react'
 import { db } from '../../db'
 import { CabeceraPagina } from '../../components/layout/AppLayout'
 import { Logo } from '../../components/layout/BarraNavegacion'
@@ -13,6 +14,8 @@ import { guardarAjustes, useAjustes, type Tema } from '../../lib/ajustes'
 import { exportarCopia, importarCopia, borrarTodo } from '../../lib/copia'
 import { cargarEjemplo } from '../../lib/ejemplo'
 import { esIOS, estaInstalada, instalar, usePuedeInstalar } from '../../lib/instalar'
+import { activarPin, activarHuella, cambiarMinutos, desactivarBloqueo, desactivarHuella, huellaDisponible, useConfigBloqueo, bloquearAhora } from '../../lib/bloqueo'
+import { CrearPin } from '../../components/layout/PantallaBloqueo'
 
 const URL_APP = 'https://split-wallet-ten.vercel.app'
 const URL_GUIA = 'https://campayoo.github.io/SplitWallet/'
@@ -27,11 +30,18 @@ const MONEDAS = [
 
 export function PaginaAjustes() {
   const ajustes = useAjustes()
+  const navigate = useNavigate()
   const puedeInstalar = usePuedeInstalar()
   const archivo = useRef<HTMLInputElement>(null)
   const nMovimientos = useLiveQuery(() => db.transactions.count(), []) ?? 0
   const nGrupos = useLiveQuery(() => db.groups.count(), []) ?? 0
   const instalada = estaInstalada()
+  const bloqueo = useConfigBloqueo()
+  const [creandoPin, setCreandoPin] = useState(false)
+  const [hayHuella, setHayHuella] = useState(false)
+  useEffect(() => {
+    huellaDisponible().then(setHayHuella)
+  }, [])
 
   const importar = async (f?: File) => {
     if (!f) return
@@ -94,6 +104,49 @@ export function PaginaAjustes() {
         </label>
       </Grupo>
 
+      <Grupo titulo="Privacidad" pie="El bloqueo evita que alguien vea tus cuentas si coge el móvil.">
+        <Fila titulo="Bloquear con PIN" icono={<Lock size={20} />}>
+          <Interruptor
+            activo={!!bloqueo}
+            etiqueta="Bloquear con PIN"
+            onCambiar={async (v) => {
+              if (v) setCreandoPin(true)
+              else if (await confirmar({ titulo: 'Quitar el bloqueo', texto: 'La app se abrirá sin pedir PIN ni huella.', confirmar: 'Quitar bloqueo' })) {
+                desactivarBloqueo()
+                avisar('Bloqueo desactivado')
+              }
+            }}
+          />
+        </Fila>
+        {bloqueo && hayHuella && (
+          <Fila titulo="Usar huella o Face ID" icono={<Fingerprint size={20} />}>
+            <Interruptor
+              activo={!!bloqueo.credencial}
+              etiqueta="Usar huella o Face ID"
+              onCambiar={async (v) => {
+                if (!v) return desactivarHuella()
+                avisar((await activarHuella(ajustes.nombre)) ? 'Huella activada' : 'No se ha activado la huella')
+              }}
+            />
+          </Fila>
+        )}
+        {bloqueo && (
+          <>
+            <label className="flex items-center gap-3 px-4 min-h-14">
+              <span className="font-semibold flex-1">Pedirlo al volver</span>
+              <select className="bg-transparent outline-none text-right" style={{ color: 'var(--muted)' }} value={bloqueo.minutos} onChange={(e) => cambiarMinutos(Number(e.target.value))}>
+                <option value={0}>Siempre</option>
+                <option value={1}>Tras 1 minuto</option>
+                <option value={5}>Tras 5 minutos</option>
+                <option value={15}>Tras 15 minutos</option>
+              </select>
+            </label>
+            <FilaBoton icono={<Lock size={20} />} titulo="Cambiar PIN" onClick={() => setCreandoPin(true)} />
+            <FilaBoton icono={<Lock size={20} />} titulo="Bloquear ahora" onClick={bloquearAhora} />
+          </>
+        )}
+      </Grupo>
+
       <Grupo titulo="App en el móvil">
         {location.protocol === 'file:' ? (
           <div className="p-4 space-y-3">
@@ -128,6 +181,10 @@ export function PaginaAjustes() {
         )}
       </Grupo>
 
+      <Grupo titulo="Informes">
+        <FilaBoton icono={<FileText size={20} />} titulo="Informe del mes en PDF" onClick={() => navigate('/informe')} />
+      </Grupo>
+
       <Grupo titulo="Tus datos" pie={`Se guardan solo en este dispositivo: ${nMovimientos} movimientos y ${nGrupos} grupos.`}>
         <FilaBoton icono={<Download size={20} />} titulo="Exportar copia de seguridad" onClick={async () => {
           await exportarCopia()
@@ -147,6 +204,17 @@ export function PaginaAjustes() {
         )}
         <FilaBoton icono={<Trash2 size={20} />} titulo="Borrar todos los datos" peligro onClick={borrar} />
       </Grupo>
+
+      {creandoPin && (
+        <CrearPin
+          onCancelar={() => setCreandoPin(false)}
+          onListo={async (pin) => {
+            await activarPin(pin)
+            setCreandoPin(false)
+            avisar(bloqueo ? 'PIN cambiado' : 'Bloqueo activado')
+          }}
+        />
+      )}
 
       <div className="flex flex-col items-center gap-2 pt-2 pb-4 text-center">
         <Logo tam={44} />

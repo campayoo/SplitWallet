@@ -39,3 +39,9 @@ export function leerImporte(texto: string): number {
   if (!/^\d*\.?\d*$/.test(limpio) || limpio === '' || limpio === '.') return NaN
   return redondear(parseFloat(limpio))
 }
+
+/** Tipo de cambio: "1,1612" o "1.1612" -> 1.1612 (aquí el punto siempre es decimal) */
+export function leerTasa(texto: string): number {
+  const n = parseFloat(texto.trim().replace(',', '.'))
+  return Number.isFinite(n) && n > 0 ? n : NaN
+}

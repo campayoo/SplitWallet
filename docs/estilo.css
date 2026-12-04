@@ -15,8 +15,8 @@
   --gris-claro: #8e93b0;
   --linea: #dde1ea;
   --sombra: 0 1px 2px rgba(22, 25, 58, 0.06), 0 18px 40px -20px rgba(22, 25, 58, 0.35);
-  --display: 'Nunito', ui-rounded, system-ui, sans-serif;
-  --texto: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --display: 'DM Sans', system-ui, sans-serif;
+  --texto: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
   --ancho: 1140px;
   --margen: max(20px, calc((100vw - var(--ancho)) / 2));

@@ -1,7 +1,8 @@
 /**
  * FilaMovimiento — una línea de la lista de movimientos.
  */
-import { Repeat, Users } from 'lucide-react'
+import { Repeat, Users, Paperclip } from 'lucide-react'
+import { enDivisa } from '../../../lib/divisas'
 import { ChipCategoria } from '../../../components/common/IconoCategoria'
 import { Importe } from '../../../components/ui'
 import type { Category, Transaction } from '../../../types'
@@ -36,12 +37,20 @@ export function FilaMovimiento({
           <span className="truncate">{titulo}</span>
           {t.recurringId && <Repeat size={13} className="shrink-0" style={{ color: 'var(--faint)' }} aria-label="Recurrente" />}
           {t.groupExpenseId && <Users size={13} className="shrink-0" style={{ color: 'var(--faint)' }} aria-label="De un grupo" />}
+          {t.hasReceipt && <Paperclip size={13} className="shrink-0" style={{ color: 'var(--faint)' }} aria-label="Con foto del ticket" />}
         </span>
         <span className="block text-[13px] truncate" style={{ color: 'var(--muted)' }}>
           {detalle}
         </span>
       </span>
-      <Importe valor={ingreso ? t.amount : -t.amount} tono={ingreso ? 'in' : undefined} signo className="font-bold text-[15px] shrink-0" />
+      <span className="text-right shrink-0">
+        <Importe valor={ingreso ? t.amount : -t.amount} tono={ingreso ? 'in' : undefined} signo className="font-bold text-[15px] block" />
+        {t.original && (
+          <span className="num block text-[12px]" style={{ color: 'var(--faint)' }}>
+            {enDivisa(t.original.amount, t.original.currency)}
+          </span>
+        )}
+      </span>
     </button>
   )
 }

@@ -11,10 +11,15 @@ import { Check, Minus, Plus, Trash2 } from 'lucide-react'
 import { db, generarId } from '../../../db'
 import { Sheet, Boton, Segmentado, Campo, Avatar, Importe, ChipEditando } from '../../../components/ui'
 import { avisar, confirmar } from '../../../components/ui/feedback'
-import { dinero, leerImporte, redondear } from '../../../lib/dinero'
+import { dinero, leerImporte, leerTasa, redondear } from '../../../lib/dinero'
+import { useAjustes } from '../../../lib/ajustes'
+import { recordarDivisa, ultimaDivisa, enDivisa } from '../../../lib/divisas'
+import { SelectorDivisa } from '../../../components/ui/SelectorDivisa'
+import { FotoTicket, type EstadoFoto } from '../../../components/ui/FotoTicket'
+import { guardarAdjunto, borrarAdjunto, obtenerAdjunto } from '../../../lib/adjuntos'
 import { hoyIso } from '../../../lib/fechas'
 import { repartir, guardarGastoGrupo, eliminarGastoGrupo } from '../services/groupService'
-import type { GroupExpense, SplitMode } from '../../../types'
+import type { ExpenseShare, GroupExpense, SplitMode } from '../../../types'
 
 const EMOJIS = ['🧾', '🍕', '🍻', '🛒', '🏠', '⛽', '🚕', '✈️', '🏨', '🎟️', '🎁', '💡']
 
@@ -59,6 +64,11 @@ export function FormularioGastoGrupo({ abierto, grupoInicial, editar, onCerrar, 
   const [importes, setImportes] = useState<Record<string, string>>({})
   const [partes, setPartes] = useState<Record<string, number>>({})
   const [aPersonal, setAPersonal] = useState(false)
+  const { moneda } = useAjustes()
+  const [divisa, setDivisa] = useState(moneda)
+  const [tasa, setTasa] = useState('1')
+  const [foto, setFoto] = useState<EstadoFoto>({ tipo: 'sin-cambios' })
+  const fotoActual = useLiveQuery(async () => (editar?.hasReceipt ? obtenerAdjunto(editar.id) : undefined), [editar?.id, editar?.hasReceipt])
   const [error, setError] = useState('')
 
   const grupo = grupos?.find((g) => g.id === grupoId)
@@ -77,14 +87,17 @@ export function FormularioGastoGrupo({ abierto, grupoInicial, editar, onCerrar, 
     setConcepto(editar?.description ?? '')
     setEmoji(editar?.emoji ?? '🧾')
     setEmojiManual(!!editar)
-    setImporte(editar ? String(editar.amount).replace('.', ',') : '')
+    setImporte(editar ? String(editar.original?.amount ?? editar.amount).replace('.', ',') : '')
+    setDivisa(editar?.original?.currency ?? ultimaDivisa() ?? moneda)
+    setTasa(editar?.original ? String(editar.original.rate).replace('.', ',') : '1')
     setPagador(editar?.paidBy ?? g.meId)
     setFecha(editar?.date ?? hoyIso())
     setModo(editar?.splitMode ?? 'igual')
     setIncluidos(new Set(editar ? editar.shares.map((s) => s.memberId) : g.members.map((m) => m.id)))
-    setImportes(Object.fromEntries((editar?.shares ?? []).map((s) => [s.memberId, String(s.amount).replace('.', ',')])))
+    setImportes(Object.fromEntries((editar?.shares ?? []).map((s) => [s.memberId, String(redondear(s.amount / (editar?.original?.rate ?? 1))).replace('.', ',')])))
     setPartes(Object.fromEntries(g.members.map((m) => [m.id, editar?.shares.find((s) => s.memberId === m.id)?.weight ?? 1])))
     setAPersonal(false)
+    setFoto({ tipo: 'sin-cambios' })
     setError('')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [abierto, editar, grupoInicial, grupos?.length])
@@ -121,20 +134,38 @@ export function FormularioGastoGrupo({ abierto, grupoInicial, editar, onCerrar, 
     if (reparto.length === 0) return setError('Elige al menos una persona para repartir.')
     if (modo === 'importes' && Math.abs(falta) > 0.009) return setError(falta > 0 ? `Faltan ${dinero(falta)} por repartir.` : `Te pasas en ${dinero(-falta)}.`)
 
+    // Si se pagó en otra moneda, se convierte el total y cada parte (en céntimos exactos)
+    const extranjera = divisa !== moneda
+    const rate = leerTasa(tasa)
+    if (extranjera && !(rate > 0)) return setError('Escribe el tipo de cambio.')
+    const totalFinal = extranjera ? redondear(total * rate) : total
+    const partesFinal = extranjera
+      ? repartir(totalFinal, 'partes', reparto.map((x) => ({ memberId: x.memberId, weight: x.amount }))).map((x, i): ExpenseShare => {
+          const peso = (reparto[i] as ExpenseShare).weight
+          return peso !== undefined ? { memberId: x.memberId, amount: x.amount, weight: peso } : { memberId: x.memberId, amount: x.amount }
+        })
+      : reparto
+    recordarDivisa(divisa)
+
     const guardado = await guardarGastoGrupo({
       id: editar?.id,
       groupId: grupo.id,
       description: concepto.trim(),
-      amount: total,
+      amount: totalFinal,
+      original: extranjera ? { amount: total, currency: divisa, rate } : undefined,
+      hasReceipt: foto.tipo === 'nueva' ? true : foto.tipo === 'quitar' ? false : editar?.hasReceipt,
       paidBy: pagador,
       splitMode: modo,
-      shares: reparto,
+      shares: partesFinal,
       emoji,
       date: fecha,
     })
 
+    if (foto.tipo === 'nueva') await guardarAdjunto(guardado.id, foto.blob)
+    if (foto.tipo === 'quitar') await borrarAdjunto(guardado.id)
+
     // Llevar mi parte a mis gastos personales
-    const miParte = reparto.find((s) => s.memberId === grupo.meId)?.amount ?? 0
+    const miParte = partesFinal.find((s) => s.memberId === grupo.meId)?.amount ?? 0
     if (aPersonal && miParte > 0) {
       await db.transactions.add({
         id: generarId('tx'),
@@ -254,6 +285,16 @@ export function FormularioGastoGrupo({ abierto, grupoInicial, editar, onCerrar, 
           </Campo>
         </div>
 
+        <SelectorDivisa
+          divisa={divisa}
+          tasa={tasa}
+          importe={total > 0 ? total : 0}
+          onCambiar={(d, t) => {
+            setDivisa(d)
+            setTasa(t)
+          }}
+        />
+
         {/* Quién pagó */}
         <fieldset>
           <legend className="text-sm font-semibold mb-2" style={{ color: 'var(--muted)' }}>
@@ -308,7 +349,7 @@ export function FormularioGastoGrupo({ abierto, grupoInicial, editar, onCerrar, 
                   {modo === 'igual' && (
                     <>
                       <span className="num text-sm" style={{ color: 'var(--muted)' }}>
-                        {incluidos.has(m.id) && total > 0 ? dinero(parte) : ''}
+                        {incluidos.has(m.id) && total > 0 ? (divisa === moneda ? dinero(parte) : enDivisa(parte, divisa)) : ''}
                       </span>
                       <button
                         onClick={() => {
@@ -344,7 +385,7 @@ export function FormularioGastoGrupo({ abierto, grupoInicial, editar, onCerrar, 
                   {modo === 'partes' && (
                     <div className="flex items-center gap-2">
                       <span className="num text-sm w-16 text-right" style={{ color: 'var(--muted)' }}>
-                        {total > 0 && parte > 0 ? dinero(parte) : ''}
+                        {total > 0 && parte > 0 ? (divisa === moneda ? dinero(parte) : enDivisa(parte, divisa)) : ''}
                       </span>
                       <button aria-label={`Menos partes para ${m.name}`} onClick={() => setPartes({ ...partes, [m.id]: Math.max(0, (partes[m.id] ?? 1) - 1) })} className="grid place-items-center w-8 h-8 rounded-full" style={{ background: 'var(--surface-2)' }}>
                         <Minus size={16} />
@@ -374,6 +415,8 @@ export function FormularioGastoGrupo({ abierto, grupoInicial, editar, onCerrar, 
             </span>
           </label>
         )}
+
+        <FotoTicket actual={fotoActual} estado={foto} onCambiar={setFoto} />
 
         {error && (
           <p role="alert" className="text-sm font-semibold" style={{ color: 'var(--out)' }}>

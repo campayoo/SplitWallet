@@ -7,12 +7,13 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronLeft, Plus, Share2, Pencil, Archive, Trash2, Download, Receipt, ArrowRight, CheckCircle2, ArchiveRestore } from 'lucide-react'
+import { ChevronLeft, Plus, Share2, Pencil, Archive, Trash2, Download, Receipt, ArrowRight, CheckCircle2, ArchiveRestore, Paperclip } from 'lucide-react'
 import { db } from '../../db'
 import { Boton, Importe, Segmentado, Vacio, Avatar, TituloSeccion } from '../../components/ui'
 import { avisar, confirmar } from '../../components/ui/feedback'
 import { abrirHoja } from '../../lib/acciones'
 import { dinero } from '../../lib/dinero'
+import { enDivisa } from '../../lib/divisas'
 import { fechaRelativa } from '../../lib/fechas'
 import { useAjustes } from '../../lib/ajustes'
 import { calcularSaldos, simplificarDeudas, totalGastado, miGastoReal, registrarPago, textoResumen, eliminarGrupo, actualizarGrupo } from './services/groupService'
@@ -329,7 +330,8 @@ function FilaGasto({ gasto: g, meId, nombres, onClick }: { gasto: GroupExpense; 
       <span className="flex-1 min-w-0">
         <span className="block font-semibold text-[15px] truncate">{g.description}</span>
         <span className="block text-[13px] truncate" style={{ color: 'var(--muted)' }}>
-          {pagueYo ? 'Pagaste' : `Pagó ${nombres.get(g.paidBy)}`} <Importe valor={g.amount} />
+          {pagueYo ? 'Pagaste' : `Pagó ${nombres.get(g.paidBy)}`} {g.original ? enDivisa(g.original.amount, g.original.currency) : <Importe valor={g.amount} />}
+          {g.hasReceipt && <Paperclip size={12} className="inline ml-1 -mt-0.5" aria-label="Con foto del ticket" />}
         </span>
       </span>
       <span className="text-right shrink-0">

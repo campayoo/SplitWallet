@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="img/icono.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="estilo.css" />
 </head>
 <body>
@@ -94,7 +94,7 @@
           <ul class="lista">
             <li>Categorías con icono y color que puedes crear y editar</li>
             <li>Buscador, filtros y exportación a CSV para Excel</li>
-            <li>Gráficas por categoría, evolución de 6 meses y previsión de fin de mes</li>
+            <li>Gráficas por categoría y previsión de cómo acabarás el mes</li>
             <li>Presupuesto global y por categoría, con aviso al llegar al 80 %</li>
           </ul>
         </div>
@@ -105,6 +105,23 @@
       </article>
 
       <article class="funcion funcion-invertida">
+        <div class="funcion-texto">
+          <h3>Calendario y estadísticas de verdad</h3>
+          <p>El calendario colorea cada día según lo que gastaste: de un vistazo ves los días caros y los días sin gastar. Las estadísticas te dan el gasto por día, semana, mes o año y qué día de la semana se te va más el dinero.</p>
+          <ul class="lista">
+            <li>Toca un día para ver sus movimientos o apuntar uno en esa fecha</li>
+            <li>Media, máximo y comparación con el periodo anterior</li>
+            <li>Gráfico del ritmo de gasto del mes en la pantalla de inicio</li>
+            <li>Informe del mes en PDF para guardar o imprimir</li>
+          </ul>
+        </div>
+        <div class="pareja">
+          <figure class="movil"><img src="img/calendario.webp" alt="Calendario de gastos del mes con los días coloreados" loading="lazy" width="600" height="1299" /></figure>
+          <figure class="movil movil-atras"><img src="img/analisis.webp" alt="Estadísticas por semana y por día de la semana" loading="lazy" width="600" height="1299" /></figure>
+        </div>
+      </article>
+
+      <article class="funcion">
         <div class="funcion-texto">
           <h3>Grupos para viajes, piso o cenas</h3>
           <p>Crea un grupo, apunta quién paga cada cosa y cómo se reparte. La app lleva las cuentas de todos y te propone el mínimo de pagos para quedar en paz.</p>
@@ -121,7 +138,7 @@
         </div>
       </article>
 
-      <article class="funcion">
+      <article class="funcion funcion-invertida">
         <div class="funcion-texto">
           <h3>Lo que se repite, se apunta solo</h3>
           <p>La nómina, el alquiler o Netflix se registran el día que toca. Y para ahorrar con un objetivo, las huchas te dicen cuánto apartar cada mes para llegar a tiempo.</p>
@@ -135,6 +152,23 @@
         <div class="pareja">
           <figure class="movil"><img src="img/huchas.webp" alt="Huchas de ahorro con barra de progreso" loading="lazy" width="600" height="1299" /></figure>
           <figure class="movil movil-atras"><img src="img/inicio-oscuro.webp" alt="Pantalla de inicio en modo oscuro" loading="lazy" width="600" height="1299" /></figure>
+        </div>
+      </article>
+
+      <article class="funcion">
+        <div class="funcion-texto">
+          <h3>Viajes, tickets y privacidad</h3>
+          <p>De viaje, apunta el gasto en libras, dólares o la moneda que sea: la app busca el cambio oficial del día y lo pasa a euros. Guarda la foto del ticket con cada gasto y protege la app con PIN, huella o Face ID.</p>
+          <ul class="lista">
+            <li>18 monedas con el cambio del Banco Central Europeo, o el que tú escribas</li>
+            <li>Foto del ticket comprimida para que ocupe poco</li>
+            <li>Bloqueo con PIN y huella al abrir la app o al volver a ella</li>
+            <li>Al editar un gasto ves el original y puedes restaurarlo o duplicarlo</li>
+          </ul>
+        </div>
+        <div class="pareja">
+          <figure class="movil"><img src="img/divisa.webp" alt="Gasto en libras convertido a euros con foto del ticket" loading="lazy" width="600" height="1299" /></figure>
+          <figure class="movil movil-atras"><img src="img/bloqueo.webp" alt="Pantalla de bloqueo con teclado de PIN" loading="lazy" width="600" height="1299" /></figure>
         </div>
       </article>
     </section>
@@ -195,7 +229,7 @@
     <section id="guia" class="seccion">
       <div class="cabeza-seccion">
         <h2>Guía de uso</h2>
-        <p>Seis pasos para tenerlo todo controlado desde el primer día.</p>
+        <p>Ocho pasos para tenerlo todo controlado desde el primer día.</p>
       </div>
 
       <ol class="guia">
@@ -237,6 +271,20 @@
             <p>En la pestaña <strong>Saldos</strong> verás quién debe a quién. Cuando alguien haga el Bizum, pulsa <strong>Saldar</strong> y su saldo vuelve a cero. Con el botón de compartir mandas el resumen al grupo de WhatsApp.</p>
           </div>
           <figure class="movil movil-mini"><img src="img/saldos.webp" alt="Saldos del grupo y pagos para quedar en paz" loading="lazy" width="600" height="1299" /></figure>
+        </li>
+        <li class="paso">
+          <div class="paso-texto">
+            <h3>Corrige lo que haga falta</h3>
+            <p>Toca cualquier movimiento para editarlo. El panel cambia a amarillo, te enseña cómo era el original y qué has cambiado; si te arrepientes, pulsa <strong>Restaurar</strong>. Para borrar rápido, desliza el movimiento hacia la izquierda: siempre aparece <strong>Deshacer</strong>.</p>
+          </div>
+          <figure class="movil movil-mini"><img src="img/editar.webp" alt="Panel de edición en amarillo con el movimiento original" loading="lazy" width="600" height="1299" /></figure>
+        </li>
+        <li class="paso">
+          <div class="paso-texto">
+            <h3>Revisa el mes y protégelo</h3>
+            <p>En <strong>Personal → Calendario</strong> ves cada día de un vistazo y en <strong>Estadísticas</strong> el gasto por día, semana, mes o año. Desde ahí, <strong>Informe del mes en PDF</strong> abre el informe: pulsa <em>Guardar PDF</em> y elige <em>Guardar como PDF</em>. En <strong>Ajustes → Privacidad</strong> activa el PIN y la huella.</p>
+          </div>
+          <figure class="movil movil-mini"><img src="img/calendario.webp" alt="Calendario de gastos" loading="lazy" width="600" height="1299" /></figure>
         </li>
       </ol>
 
@@ -335,15 +383,20 @@ npm run build:descargable</code></pre>
 ├── lib/                    <span class="c">utilidades sin interfaz</span>
 │   ├── ajustes.ts          <span class="c">nombre, tema, moneda (localStorage)</span>
 │   ├── dinero.ts · fechas.ts
-│   ├── copia.ts            <span class="c">exportar / restaurar copia JSON</span>
+│   ├── copia.ts            <span class="c">exportar / restaurar copia JSON (con fotos)</span>
+│   ├── divisas.ts          <span class="c">monedas y cambio del BCE</span>
+│   ├── bloqueo.ts          <span class="c">PIN (SHA-256) y huella con WebAuthn</span>
+│   ├── adjuntos.ts         <span class="c">fotos de tickets comprimidas</span>
+│   ├── efectos.ts          <span class="c">vibración, contadores, título compacto</span>
 │   └── instalar.ts         <span class="c">botón «Instalar» de la PWA</span>
 ├── components/
 │   ├── ui/                 <span class="c">Sheet, Boton, Importe, avisos con «Deshacer»…</span>
 │   └── layout/             <span class="c">barra inferior con botón +, menú lateral</span>
 └── features/
     ├── inicio/             <span class="c">pantalla de resumen</span>
-    ├── personal/           <span class="c">movimientos, análisis, presupuestos, recurrentes, huchas</span>
-    │   └── services/       <span class="c">lógica: transacciones, presupuestos, planes</span>
+    ├── personal/           <span class="c">movimientos, calendario, estadísticas, presupuestos, recurrentes, huchas</span>
+    │   └── services/       <span class="c">lógica: transacciones, presupuestos, planes, estadísticas</span>
+    ├── informe/            <span class="c">informe mensual imprimible (PDF)</span>
     ├── groups/             <span class="c">grupos, gastos compartidos y saldos</span>
     │   └── services/groupService.ts
     └── ajustes/
@@ -353,17 +406,18 @@ tools/descargable.mjs       <span class="c">genera SplitWallet.html</span></code
 
       <div class="bloque">
         <h3>Modelo de datos</h3>
-        <p>Siete tablas en IndexedDB. Cada cambio de esquema es una versión nueva de Dexie con su migración, así nadie pierde datos al actualizar.</p>
+        <p>Ocho tablas en IndexedDB. Cada cambio de esquema es una versión nueva de Dexie con su migración, así nadie pierde datos al actualizar.</p>
         <div class="tabla-envoltorio">
           <table>
             <thead><tr><th>Tabla</th><th>Qué guarda</th><th>Campos clave</th></tr></thead>
             <tbody>
-              <tr><td><code>transactions</code></td><td>Gastos e ingresos personales</td><td><code>amount</code>, <code>type</code>, <code>categoryId</code>, <code>date</code>, <code>recurringId?</code>, <code>groupExpenseId?</code></td></tr>
+              <tr><td><code>transactions</code></td><td>Gastos e ingresos personales</td><td><code>amount</code>, <code>type</code>, <code>categoryId</code>, <code>date</code>, <code>original?</code> (otra moneda), <code>recurringId?</code>, <code>groupExpenseId?</code></td></tr>
               <tr><td><code>categories</code></td><td>Categorías con icono y color</td><td><code>name</code>, <code>icon</code>, <code>color</code>, <code>type</code></td></tr>
               <tr><td><code>budgets</code></td><td>Límites por mes, global o de una categoría</td><td><code>monthYear</code>, <code>categoryId?</code>, <code>limitAmount</code></td></tr>
               <tr><td><code>recurring</code></td><td>Reglas que crean movimientos solos</td><td><code>frequency</code>, <code>nextDate</code>, <code>active</code></td></tr>
               <tr><td><code>goals</code></td><td>Huchas de ahorro</td><td><code>target</code>, <code>saved</code>, <code>deadline?</code></td></tr>
               <tr><td><code>groups</code></td><td>Grupos y sus personas</td><td><code>members[]</code>, <code>meId</code>, <code>archived?</code></td></tr>
+              <tr><td><code>adjuntos</code></td><td>Fotos de tickets, aparte para que las listas carguen rápido</td><td><code>ownerId</code>, <code>blob</code></td></tr>
               <tr><td><code>groupExpenses</code></td><td>Gastos de grupo y pagos para saldar</td><td><code>paidBy</code>, <code>shares[]</code>, <code>splitMode</code>, <code>isSettlement?</code></td></tr>
             </tbody>
           </table>
@@ -402,6 +456,7 @@ tools/descargable.mjs       <span class="c">genera SplitWallet.html</span></code
             <li><strong>Céntimos enteros.</strong> Los repartos se hacen en céntimos para que la suma cuadre siempre.</li>
             <li><strong>Fechas en hora local.</strong> <code>toISOString()</code> usa UTC y en España apuntaría los gastos de la medianoche en el día anterior.</li>
             <li><strong>Deshacer en vez de preguntar.</strong> Borrar un movimiento muestra un aviso con «Deshacer»; solo se pide confirmación para lo que no tiene vuelta atrás.</li>
+            <li><strong>Sin librerías para el PDF.</strong> El informe es una página con estilos de impresión: el sistema lo guarda como PDF, así la app sigue pesando poco.</li>
             <li><strong>Accesible.</strong> Botones de 44 px o más, foco visible, etiquetas para lectores de pantalla y respeto a «reducir movimiento».</li>
           </ul>
         </div>
@@ -409,7 +464,7 @@ tools/descargable.mjs       <span class="c">genera SplitWallet.html</span></code
 
       <div class="bloque">
         <h3>Tests</h3>
-        <p>28 pruebas con Vitest sobre la lógica que mueve dinero: resumen del mes, estadísticas por categoría, reparto en céntimos, saldos que siempre suman cero, simplificación de deudas, fechas de los recurrentes (31 de enero → 28 de febrero) y ahorro mensual de las huchas.</p>
+        <p>35 pruebas con Vitest sobre la lógica que mueve dinero: resumen del mes, estadísticas por categoría y por día, semana, mes y año (con semanas de lunes a domingo), reparto en céntimos, saldos que siempre suman cero, simplificación de deudas, fechas de los recurrentes (31 de enero → 28 de febrero) y ahorro mensual de las huchas.</p>
       </div>
     </section>
 
@@ -422,7 +477,9 @@ tools/descargable.mjs       <span class="c">genera SplitWallet.html</span></code
         <details><summary>¿Mis amigos tienen que tener la app?</summary><p>No. Tú llevas las cuentas del grupo y les mandas el resumen por WhatsApp con el botón de compartir.</p></details>
         <details><summary>¿Se sincroniza entre mi móvil y mi ordenador?</summary><p>No automáticamente. Exporta la copia en un dispositivo y restáurala en el otro desde Ajustes.</p></details>
         <details><summary>¿Funciona sin internet?</summary><p>Sí. Una vez instalada abre y funciona sin conexión. La versión <code>SplitWallet.html</code> también funciona sin internet desde el primer momento.</p></details>
-        <details><summary>¿Puedo usar otra moneda?</summary><p>Sí: euro, dólar, libra, franco suizo o peso mexicano, desde Ajustes.</p></details>
+        <details><summary>¿Puedo usar otra moneda?</summary><p>Sí, de dos formas. La moneda principal se elige en Ajustes. Y en cada gasto puedes indicar que lo pagaste en otra (libras, dólares, coronas…): la app pide el cambio oficial del día al Banco Central Europeo y lo convierte. Sin conexión, escribes tú el cambio.</p></details>
+        <details><summary>¿El PIN protege mis datos?</summary><p>Impide que alguien abra la app y vea tus cuentas si coge tu móvil. Los datos se guardan en el navegador del propio dispositivo; el PIN no se guarda, solo una huella cifrada de él. Si lo olvidas, la única forma de entrar es borrar los datos, así que haz copias de seguridad.</p></details>
+        <details><summary>¿Cómo saco el informe en PDF?</summary><p>En Estadísticas o en Ajustes pulsa <em>Informe del mes en PDF</em> y luego <em>Guardar PDF</em>. Se abre la ventana de imprimir del móvil o del ordenador: elige <em>Guardar como PDF</em>.</p></details>
       </div>
     </section>
 
