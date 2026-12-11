@@ -90,7 +90,7 @@ export function PaginaInicio() {
       <Hero>
         {/* Barra superior */}
         <div className="flex items-center gap-2.5 px-4 md:px-6">
-          <button onClick={() => navigate('/ajustes')} aria-label="Ajustes y perfil" className="grid place-items-center w-10 h-10 rounded-full bg-[var(--h-btn-bg)] text-[color:var(--h-btn-fg)] font-extrabold shrink-0">
+          <button onClick={() => navigate('/perfil')} aria-label="Tu perfil" className="grid place-items-center w-10 h-10 rounded-full bg-[var(--h-btn-bg)] text-[color:var(--h-btn-fg)] font-extrabold shrink-0">
             {(nombre || 'S').trim()[0]?.toUpperCase()}
           </button>
           <button onClick={() => navigate('/personal?buscar=1')} className="flex-1 flex items-center gap-2 h-10 px-4 rounded-full text-[15px] text-[color:var(--h-muted)]" style={BOTON_HERO}>

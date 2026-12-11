@@ -514,3 +514,8 @@
 @media (prefers-reduced-motion: reduce) { .entra > * { animation: none; } }
 .anim-hero { animation: entra-item 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @media (prefers-reduced-motion: reduce) { .anim-hero { animation: none; } }
+/* barra inferior pegada al borde: solo deja el hueco justo de la barra de inicio del iPhone */
+.nav-inferior {
+  padding-bottom: max(calc(env(safe-area-inset-bottom, 0px) - 16px), 2px);
+  margin-bottom: 0;
+}

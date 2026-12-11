@@ -1,0 +1,195 @@
+/**
+ * Cuenta de usuario con Supabase Auth (API REST, sin librerías extra).
+ * - Crear cuenta, entrar con correo y contraseña o con Google, recuperar contraseña, salir
+ * - La sesión se guarda en localStorage y se renueva sola antes de caducar
+ * Los datos de la app siguen guardándose en el dispositivo (IndexedDB).
+ *
+ * Configuración: rellena SUPABASE_URL y SUPABASE_CLAVE (la clave «anon public», que es pública)
+ * o define VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY en Vercel.
+ */
+import { useSyncExternalStore } from 'react'
+
+const SUPABASE_URL = ''
+const SUPABASE_CLAVE = ''
+
+// Vite sustituye estas dos expresiones al compilar (variables de entorno de Vercel)
+const ENV_URL: string | undefined = import.meta.env?.VITE_SUPABASE_URL
+const ENV_CLAVE: string | undefined = import.meta.env?.VITE_SUPABASE_ANON_KEY
+export const URL_SERVIDOR = (ENV_URL || SUPABASE_URL).replace(/\/$/, '')
+const CLAVE = ENV_CLAVE || SUPABASE_CLAVE
+export const cuentaDisponible = Boolean(URL_SERVIDOR && CLAVE)
+
+export interface Usuario {
+  id: string
+  email: string
+  nombre: string
+  creado: string
+  proveedor: string
+}
+interface Sesion {
+  access_token: string
+  refresh_token: string
+  expires_at: number // segundos
+  usuario: Usuario
+}
+
+const CLAVE_LS = 'splitwallet-sesion'
+let sesion: Sesion | null = leer()
+const oyentes = new Set<() => void>()
+const avisarCambio = () => oyentes.forEach((f) => f())
+
+function leer(): Sesion | null {
+  try {
+    const s = localStorage.getItem(CLAVE_LS)
+    return s ? (JSON.parse(s) as Sesion) : null
+  } catch {
+    return null
+  }
+}
+function guardar(s: Sesion | null) {
+  sesion = s
+  try {
+    if (s) localStorage.setItem(CLAVE_LS, JSON.stringify(s))
+    else localStorage.removeItem(CLAVE_LS)
+  } catch {
+    /* sin almacenamiento */
+  }
+  avisarCambio()
+}
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+function aUsuario(u: any): Usuario {
+  return {
+    id: u.id,
+    email: u.email ?? '',
+    nombre: u.user_metadata?.nombre || u.user_metadata?.full_name || u.user_metadata?.name || (u.email ?? '').split('@')[0],
+    creado: u.created_at ?? new Date().toISOString(),
+    proveedor: u.app_metadata?.provider ?? 'email',
+  }
+}
+function aSesion(d: any): Sesion {
+  return {
+    access_token: d.access_token,
+    refresh_token: d.refresh_token,
+    expires_at: d.expires_at ?? Math.floor(Date.now() / 1000) + (d.expires_in ?? 3600),
+    usuario: aUsuario(d.user),
+  }
+}
+
+/** Traduce los errores de Supabase a frases claras */
+function mensaje(d: any, estado: number): string {
+  const m = String(d?.msg || d?.error_description || d?.message || d?.error || '').toLowerCase()
+  if (m.includes('invalid login')) return 'El correo o la contraseña no son correctos.'
+  if (m.includes('already registered') || m.includes('already been registered')) return 'Ya hay una cuenta con ese correo. Prueba a entrar.'
+  if (m.includes('email not confirmed')) return 'Confirma tu correo: te hemos enviado un enlace.'
+  if (m.includes('password should be at least') || m.includes('weak')) return 'La contraseña debe tener al menos 6 caracteres.'
+  if (m.includes('rate limit') || estado === 429) return 'Demasiados intentos. Espera un minuto y vuelve a probar.'
+  if (m.includes('invalid email') || m.includes('unable to validate email')) return 'Ese correo no parece válido.'
+  return 'No se ha podido completar. Revisa tu conexión y vuelve a intentarlo.'
+}
+
+async function pedir(ruta: string, opciones: { metodo?: string; cuerpo?: unknown; token?: string } = {}) {
+  if (!cuentaDisponible) throw new Error('El inicio de sesión todavía no está activado en esta app.')
+  let r: Response
+  try {
+    r = await fetch(`${URL_SERVIDOR}/auth/v1/${ruta}`, {
+      method: opciones.metodo ?? (opciones.cuerpo ? 'POST' : 'GET'),
+      headers: { apikey: CLAVE, 'Content-Type': 'application/json', Authorization: `Bearer ${opciones.token ?? CLAVE}` },
+      body: opciones.cuerpo ? JSON.stringify(opciones.cuerpo) : undefined,
+    })
+  } catch {
+    throw new Error('Sin conexión con el servidor. Comprueba internet.')
+  }
+  const d = r.status === 204 ? {} : await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(mensaje(d, r.status))
+  return d
+}
+
+/** Crea la cuenta. Devuelve true si ya ha entrado y false si falta confirmar el correo. */
+export async function registrar(nombre: string, email: string, contrasena: string): Promise<boolean> {
+  const d = await pedir('signup', { cuerpo: { email, password: contrasena, data: { nombre } } })
+  if (d.access_token) {
+    guardar(aSesion(d))
+    return true
+  }
+  return false
+}
+
+export async function entrar(email: string, contrasena: string): Promise<void> {
+  const d = await pedir('token?grant_type=password', { cuerpo: { email, password: contrasena } })
+  guardar(aSesion(d))
+}
+
+/** Lleva a la pantalla de Google; al volver, «recogerRedireccion» guarda la sesión */
+export function entrarConGoogle(): void {
+  if (!cuentaDisponible) return
+  const vuelta = `${location.origin}/perfil`
+  location.href = `${URL_SERVIDOR}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(vuelta)}`
+}
+
+export async function recuperar(email: string): Promise<void> {
+  await pedir('recover', { cuerpo: { email } })
+}
+
+export async function cambiarContrasena(nueva: string): Promise<void> {
+  const s = await sesionValida()
+  if (!s) throw new Error('Vuelve a entrar para cambiar la contraseña.')
+  await pedir('user', { metodo: 'PUT', cuerpo: { password: nueva }, token: s.access_token })
+}
+
+export async function cambiarNombre(nombre: string): Promise<void> {
+  const s = await sesionValida()
+  if (!s) return
+  const d = await pedir('user', { metodo: 'PUT', cuerpo: { data: { nombre } }, token: s.access_token })
+  guardar({ ...s, usuario: aUsuario(d) })
+}
+
+export async function salir(): Promise<void> {
+  const s = sesion
+  guardar(null)
+  if (s) await pedir('logout', { cuerpo: {}, token: s.access_token }).catch(() => undefined)
+}
+
+/** Devuelve una sesión vigente, renovándola si está a punto de caducar */
+export async function sesionValida(): Promise<Sesion | null> {
+  if (!sesion) return null
+  if (sesion.expires_at - 60 > Date.now() / 1000) return sesion
+  try {
+    const d = await pedir('token?grant_type=refresh_token', { cuerpo: { refresh_token: sesion.refresh_token } })
+    guardar(aSesion(d))
+    return sesion
+  } catch {
+    guardar(null)
+    return null
+  }
+}
+
+/** Al volver de Google (o de un enlace de confirmación) la sesión viene en el #hash de la URL */
+export async function recogerRedireccion(): Promise<void> {
+  if (!cuentaDisponible || !location.hash.includes('access_token=')) return
+  const p = new URLSearchParams(location.hash.slice(1))
+  const token = p.get('access_token')
+  if (!token) return
+  history.replaceState(null, '', location.pathname + location.search)
+  try {
+    const u = await pedir('user', { token })
+    guardar({
+      access_token: token,
+      refresh_token: p.get('refresh_token') ?? '',
+      expires_at: Number(p.get('expires_at')) || Math.floor(Date.now() / 1000) + Number(p.get('expires_in') ?? 3600),
+      usuario: aUsuario(u),
+    })
+  } catch {
+    /* enlace caducado: se queda sin sesión */
+  }
+}
+
+export function useUsuario(): Usuario | null {
+  return useSyncExternalStore(
+    (f) => {
+      oyentes.add(f)
+      return () => oyentes.delete(f)
+    },
+    () => sesion?.usuario ?? null,
+  )
+}

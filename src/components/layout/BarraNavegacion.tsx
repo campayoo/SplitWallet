@@ -35,8 +35,8 @@ function Pestana({ ruta, icono: Icono, etiqueta }: (typeof PESTANAS)[number]) {
 
 export function BarraNavegacion() {
   return (
-    <nav aria-label="Principal" className="md:hidden fixed bottom-0 inset-x-0 z-50 safe-bottom backdrop-blur-xl border-t" style={{ background: 'var(--nav)', borderColor: 'var(--line)' }}>
-      <div className="flex items-center h-[64px] px-2 max-w-lg mx-auto">
+    <nav aria-label="Principal" className="md:hidden fixed bottom-0 inset-x-0 z-50 nav-inferior backdrop-blur-xl border-t" style={{ background: 'var(--nav)', borderColor: 'var(--line)' }}>
+      <div className="flex items-center h-[58px] px-2 max-w-lg mx-auto">
         {PESTANAS.map((p) => (
           <Pestana key={p.ruta} {...p} />
         ))}

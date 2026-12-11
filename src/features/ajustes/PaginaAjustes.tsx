@@ -4,7 +4,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router-dom'
-import { Download, Upload, Trash2, Smartphone, Sparkles, ChevronRight, Code, Share, SquarePlus, BookOpen, Lock, Fingerprint, FileText } from 'lucide-react'
+import { Download, Upload, Trash2, Smartphone, Sparkles, ChevronRight, Code, Share, SquarePlus, BookOpen, Lock, Fingerprint, FileText, UserRound } from 'lucide-react'
+import { useUsuario } from '../../lib/cuenta'
 import { db } from '../../db'
 import { CabeceraPagina } from '../../components/layout/AppLayout'
 import { Logo } from '../../components/layout/BarraNavegacion'
@@ -31,6 +32,7 @@ const MONEDAS = [
 export function PaginaAjustes() {
   const ajustes = useAjustes()
   const navigate = useNavigate()
+  const usuario = useUsuario()
   const puedeInstalar = usePuedeInstalar()
   const archivo = useRef<HTMLInputElement>(null)
   const nMovimientos = useLiveQuery(() => db.transactions.count(), []) ?? 0
@@ -70,6 +72,14 @@ export function PaginaAjustes() {
       <CabeceraPagina titulo="Ajustes" />
 
       <Grupo titulo="Perfil">
+        <button onClick={() => navigate('/perfil')} className="w-full flex items-center gap-3 px-4 min-h-14 py-2 text-left active:bg-[var(--surface-2)]">
+          <UserRound size={20} style={{ color: 'var(--muted)' }} />
+          <span className="flex-1">
+            <span className="block font-semibold">{usuario ? 'Tu cuenta' : 'Iniciar sesión'}</span>
+            <span className="block text-[14.5px]" style={{ color: 'var(--muted)' }}>{usuario ? usuario.email : 'Perfil, cuenta y actividad'}</span>
+          </span>
+          <ChevronRight size={18} style={{ color: 'var(--faint)' }} />
+        </button>
         <label className="flex items-center gap-3 px-4 min-h-14">
           <span className="font-semibold w-24 shrink-0">Nombre</span>
           <input className="flex-1 min-w-0 bg-transparent outline-none text-right" style={{ color: 'var(--muted)' }} placeholder="Tu nombre" value={ajustes.nombre} onChange={(e) => guardarAjustes({ nombre: e.target.value })} />

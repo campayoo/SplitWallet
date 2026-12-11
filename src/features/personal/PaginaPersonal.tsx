@@ -123,7 +123,7 @@ export function PaginaPersonal() {
         onClick={() => abrirHoja({ tipo: 'menu' })}
         aria-label="Añadir"
         className="md:hidden fixed right-4 z-40 grid place-items-center w-14 h-14 rounded-full transition active:scale-90"
-        style={{ bottom: 'calc(78px + env(safe-area-inset-bottom))', background: 'var(--color-mint)', color: '#06261c', boxShadow: '0 12px 28px -8px rgba(46,230,166,.6)' }}
+        style={{ bottom: 'calc(72px + max(calc(env(safe-area-inset-bottom) - 16px), 2px))', background: 'var(--color-mint)', color: '#06261c', boxShadow: '0 12px 28px -8px rgba(46,230,166,.6)' }}
       >
         <Plus size={26} strokeWidth={2.6} />
       </button>

@@ -14,6 +14,8 @@ import { PaginaGrupos } from './features/groups/PaginaGrupos'
 import { PaginaGrupo } from './features/groups/PaginaGrupo'
 import { PaginaAjustes } from './features/ajustes/PaginaAjustes'
 import { PaginaInforme } from './features/informe/PaginaInforme'
+import { PaginaPerfil } from './features/perfil/PaginaPerfil'
+import { recogerRedireccion, sesionValida } from './lib/cuenta'
 import { inicializarDatosDefecto } from './db'
 import { procesarRecurrentes } from './features/personal/services/planService'
 import { aplicarTema } from './lib/ajustes'
@@ -26,6 +28,8 @@ const Router = location.protocol === 'file:' ? HashRouter : BrowserRouter
 function App() {
   useEffect(() => {
     aplicarTema()
+    // cuenta: recoge la sesión al volver de Google y renueva la guardada
+    recogerRedireccion().then(() => sesionValida())
     ;(async () => {
       await inicializarDatosDefecto()
       const n = await procesarRecurrentes()
@@ -48,6 +52,7 @@ function App() {
           <Route path="/grupos" element={<PaginaGrupos />} />
           <Route path="/grupos/:id" element={<PaginaGrupo />} />
           <Route path="/ajustes" element={<PaginaAjustes />} />
+          <Route path="/perfil" element={<PaginaPerfil />} />
           <Route path="/informe" element={<PaginaInforme />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
