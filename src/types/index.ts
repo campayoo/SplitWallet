@@ -105,6 +105,7 @@ export interface SavingsGoal {
 export interface GroupMember {
   id: string
   name: string
+  userId?: string // Si tiene cuenta: su id de usuario (para compartir el grupo)
 }
 
 export interface Group {
@@ -116,6 +117,10 @@ export interface Group {
   meId: string // Qué miembro soy yo
   createdAt: number
   archived?: boolean
+  // Grupos en la nube (con sesión iniciada)
+  creador?: string // id de usuario de quien lo creó
+  codigo?: string | null // enlace de invitación activo
+  remoto?: boolean // ya existe en el servidor
 }
 
 export type SplitMode = 'igual' | 'importes' | 'partes'
@@ -140,6 +145,26 @@ export interface GroupExpense {
   isSettlement?: boolean // true = pago para saldar deudas (paidBy paga a shares[0])
   original?: ImporteOriginal
   hasReceipt?: boolean
+  autor?: string // id de usuario de quien lo añadió
+  fijoId?: string // generado a partir de un gasto fijo
+  generado?: boolean // generado y sin tocar todavía
+}
+
+/** Gasto que se repite cada mes en un grupo (alquiler, luz, Netflix…) */
+export interface GroupFixed {
+  id: string
+  groupId: string
+  description: string
+  emoji: string
+  amount: number
+  variable?: boolean // importe aproximado (luz, agua…)
+  paidBy: string // memberId
+  participantes: string[] // memberIds entre los que se reparte a partes iguales
+  dia: number // día del mes (1-31)
+  desde: string // 'YYYY-MM' primer mes que se apunta
+  activo: boolean
+  autor?: string
+  createdAt: number
 }
 
 /** Transferencia sugerida para saldar el grupo */

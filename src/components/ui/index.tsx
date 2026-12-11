@@ -171,25 +171,19 @@ export function colorDe(texto: string): string {
   return COLORES_AVATAR[h % COLORES_AVATAR.length]
 }
 
-export function Avatar({ nombre, tam = 36, borde }: { nombre: string; tam?: number; borde?: string }) {
+export function Avatar({ nombre, tam = 36, borde, foto }: { nombre: string; tam?: number; borde?: string; foto?: string | null }) {
   const iniciales = nombre
     .trim()
     .split(/\s+/)
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase())
     .join('')
+  const estilo = { width: tam, height: tam, boxShadow: borde ? `0 0 0 2px ${borde}` : undefined }
+  if (foto) {
+    return <img src={foto} alt="" aria-hidden loading="lazy" decoding="async" referrerPolicy="no-referrer" className="inline-block rounded-full object-cover shrink-0" style={{ ...estilo, background: 'var(--surface-2)' }} />
+  }
   return (
-    <span
-      className="inline-grid place-items-center rounded-full font-bold shrink-0 text-white"
-      style={{
-        width: tam,
-        height: tam,
-        fontSize: tam * 0.38,
-        background: colorDe(nombre),
-        boxShadow: borde ? `0 0 0 2px ${borde}` : undefined,
-      }}
-      aria-hidden
-    >
+    <span className="inline-grid place-items-center rounded-full font-bold shrink-0 text-white" style={{ ...estilo, fontSize: tam * 0.38, background: colorDe(nombre) }} aria-hidden>
       {iniciales || '?'}
     </span>
   )

@@ -4,10 +4,10 @@
  * - Gastos: historial por fecha (los pagos entre amigos aparecen como "🤝")
  * - Saldos: barras por persona y la lista mínima de pagos para quedar en paz
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronLeft, Plus, Share2, Pencil, Archive, Trash2, Download, Receipt, CheckCircle2, ArchiveRestore, Paperclip } from 'lucide-react'
+import { ChevronLeft, Plus, Share2, Pencil, Archive, Trash2, Download, Receipt, CheckCircle2, ArchiveRestore, Paperclip, Link2, LogOut, Copy, Cloud } from 'lucide-react'
 import { db } from '../../db'
 import { Boton, Importe, Segmentado, Vacio, Avatar, TituloSeccion } from '../../components/ui'
 import { Hero, Hoja, CifraGrande, degradadoGrupo } from '../../components/ui/Hero'
@@ -18,7 +18,13 @@ import { dinero } from '../../lib/dinero'
 import { enDivisa } from '../../lib/divisas'
 import { fechaRelativa } from '../../lib/fechas'
 import { useAjustes } from '../../lib/ajustes'
-import { calcularSaldos, simplificarDeudas, totalGastado, miGastoReal, registrarPago, textoResumen, eliminarGrupo, actualizarGrupo } from './services/groupService'
+import { calcularSaldos, simplificarDeudas, totalGastado, miGastoReal, registrarPago, textoResumen, eliminarGrupo, actualizarGrupo, puedoEditarGrupo, puedoEditarGasto } from './services/groupService'
+import { generarFijos } from './services/fijosService'
+import { ResumenMes } from './components/ResumenMes'
+import { GastosFijos } from './components/GastosFijos'
+import { useFotos, usePerfilesConocidos } from '../../lib/perfil'
+import { useUsuario } from '../../lib/cuenta'
+import { sincronizar } from '../../lib/sync'
 import { FormularioGrupo } from './components/FormularioGrupo'
 import type { GroupExpense, Settlement } from '../../types'
 
@@ -30,6 +36,13 @@ export function PaginaGrupo() {
   const gastos = useLiveQuery(() => db.groupExpenses.where('groupId').equals(id).toArray(), [id]) ?? []
   const [vista, setVista] = useState<'gastos' | 'saldos'>('gastos')
   const [editar, setEditar] = useState(false)
+  const foto = useFotos()
+  const usuario = useUsuario()
+  const conocidos = usePerfilesConocidos()
+  useEffect(() => {
+    void generarFijos(id)
+    void sincronizar()
+  }, [id])
 
   const nombres = useMemo(() => new Map((grupo?.members ?? []).map((m) => [m.id, m.id === grupo?.meId ? 'Tú' : m.name])), [grupo])
   const saldos = useMemo(() => (grupo ? calcularSaldos(grupo.members, gastos) : new Map<string, number>()), [grupo, gastos])
@@ -53,6 +66,9 @@ export function PaginaGrupo() {
     )
   }
 
+  const editable = puedoEditarGrupo(grupo)
+  const compartido = grupo.members.some((m) => m.userId && m.userId !== usuario?.id)
+  const nombreAutor = (autor?: string) => (autor && autor !== usuario?.id ? grupo.members.find((m) => m.userId === autor)?.name : undefined)
   const miSaldo = saldos.get(grupo.meId) ?? 0
   const total = totalGastado(gastos)
   const miGasto = miGastoReal(gastos, grupo.meId)
@@ -95,6 +111,33 @@ export function PaginaGrupo() {
     avisar('Pago registrado')
   }
 
+  const invitar = async () => {
+    let codigo = grupo.codigo
+    if (!codigo) {
+      codigo = Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('')
+      await actualizarGrupo(grupo.id, { codigo })
+      await sincronizar()
+    }
+    const url = `${location.origin}/unirse/${codigo}`
+    const texto = `Únete a «${grupo.name}» en SplitWallet para apuntar los gastos juntos:`
+    try {
+      if (navigator.share) await navigator.share({ title: grupo.name, text: texto, url })
+      else {
+        await navigator.clipboard.writeText(`${texto} ${url}`)
+        avisar('Enlace copiado. Pásalo por WhatsApp')
+      }
+    } catch {
+      // cancelado
+    }
+  }
+
+  const salirse = async () => {
+    if (!(await confirmar({ titulo: `Salir de «${grupo.name}»`, texto: 'Dejarás de ver el grupo. Tus gastos se quedan para los demás.', confirmar: 'Salir del grupo', peligro: true }))) return
+    await eliminarGrupo(grupo.id)
+    navigate('/grupos', { replace: true })
+    avisar('Has salido del grupo')
+  }
+
   const borrar = async () => {
     if (await confirmar({ titulo: `Borrar «${grupo.name}»`, texto: 'Se borrarán el grupo y todos sus gastos. No se puede deshacer.', confirmar: 'Borrar grupo', peligro: true })) {
       await eliminarGrupo(grupo.id)
@@ -118,19 +161,26 @@ export function PaginaGrupo() {
               <button onClick={compartir} aria-label="Compartir resumen" title="Compartir resumen" className="grid place-items-center w-10 h-10 rounded-full" style={{ background: 'rgba(255,255,255,.22)' }}>
                 <Share2 size={18} />
               </button>
-              <button onClick={() => setEditar(true)} aria-label="Editar grupo" title="Editar grupo" className="grid place-items-center w-10 h-10 rounded-full" style={{ background: 'rgba(255,255,255,.22)' }}>
-                <Pencil size={18} />
-              </button>
+              {editable && (
+                <button onClick={() => setEditar(true)} aria-label="Editar grupo" title="Editar grupo" className="grid place-items-center w-10 h-10 rounded-full" style={{ background: 'rgba(255,255,255,.22)' }}>
+                  <Pencil size={18} />
+                </button>
+              )}
             </div>
           </div>
           <h1 ref={refTitulo} className="text-[28px] font-extrabold tracking-tight leading-tight mt-4 truncate">{grupo.name}</h1>
           <div className="flex items-center gap-2 mt-2">
             <div className="flex -space-x-2">
               {grupo.members.slice(0, 6).map((m) => (
-                <Avatar key={m.id} nombre={m.name} tam={28} borde="rgba(255,255,255,.9)" />
+                <Avatar key={m.id} nombre={m.name} foto={foto(m, grupo.meId)} tam={28} borde="rgba(255,255,255,.9)" />
               ))}
             </div>
             <span className="text-[14.5px] font-semibold text-[color:var(--h-muted)]">{grupo.members.length} personas</span>
+            {compartido && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[12.5px] font-bold" style={{ background: 'rgba(255,255,255,.22)' }}>
+                <Cloud size={13} /> Compartido
+              </span>
+            )}
           </div>
           <p className="text-[15px] font-semibold text-[color:var(--h-muted)] mt-6">{Math.abs(miSaldo) < 0.01 ? 'Estás en paz' : miSaldo > 0 ? 'Te deben' : 'Debes'}</p>
           <div className="mt-1">
@@ -167,6 +217,13 @@ export function PaginaGrupo() {
         ]}
       />
 
+      {vista === 'gastos' && (
+        <div className="space-y-6">
+          <ResumenMes grupo={grupo} gastos={gastos} />
+          <GastosFijos grupo={grupo} />
+        </div>
+      )}
+
       {vista === 'gastos' &&
         (ordenados.length === 0 ? (
           <Vacio icono={<Receipt size={26} />} titulo="Sin gastos todavía" texto="Apunta el primero: quién pagó, cuánto y entre quiénes se reparte." />
@@ -184,7 +241,9 @@ export function PaginaGrupo() {
                       gasto={g}
                       meId={grupo.meId}
                       nombres={nombres}
+                      autor={nombreAutor(g.autor)}
                       onClick={async () => {
+                        if (!puedoEditarGasto(grupo, g)) return avisar(`Solo ${nombreAutor(g.autor) ?? 'quien lo añadió'} puede cambiar este gasto`)
                         if (!g.isSettlement) return abrirHoja({ tipo: 'gastoGrupo', grupoId: grupo.id, editar: g })
                         if (await confirmar({ titulo: 'Anular pago', texto: 'Se borrará este pago y los saldos volverán a como estaban.', confirmar: 'Anular pago', peligro: true })) {
                           await db.groupExpenses.delete(g.id)
@@ -208,7 +267,7 @@ export function PaginaGrupo() {
               return (
                 <div key={m.id} className="space-y-1.5">
                   <div className="flex items-center gap-2.5">
-                    <Avatar nombre={m.name} tam={28} />
+                    <Avatar nombre={m.name} foto={foto(m, grupo.meId)} tam={28} />
                     <span className="flex-1 font-semibold truncate">{m.id === grupo.meId ? `${m.name} (tú)` : m.name}</span>
                     <Importe valor={s} tono={Math.abs(s) < 0.01 ? undefined : 'auto'} signo className="font-bold" />
                   </div>
@@ -236,14 +295,29 @@ export function PaginaGrupo() {
               <div className="space-y-2">
                 {pagos.map((p) => {
                   const meToca = p.from === grupo.meId || p.to === grupo.meId
+                  const cobrador = grupo.members.find((m) => m.id === p.to)
+                  const datosCobro = cobrador?.userId ? conocidos[cobrador.userId] : undefined
                   return (
                     <div key={`${p.from}-${p.to}`} className="card p-3.5 flex items-center gap-3" style={meToca ? { borderColor: 'var(--muted)' } : undefined}>
-                      <Avatar nombre={grupo.members.find((m) => m.id === p.from)?.name ?? '?'} tam={34} />
+                      <Avatar nombre={grupo.members.find((m) => m.id === p.from)?.name ?? '?'} foto={foto(grupo.members.find((m) => m.id === p.from), grupo.meId)} tam={34} />
                       <div className="flex-1 min-w-0">
                         <p className="text-[15px] truncate">
                           <b>{nombres.get(p.from)}</b> {p.from === grupo.meId ? 'pagas' : 'paga'} a <b>{nombres.get(p.to) === 'Tú' ? 'ti' : nombres.get(p.to)}</b>
                         </p>
                         <Importe valor={p.amount} className="font-extrabold text-lg" />
+                        {p.from === grupo.meId && (datosCobro?.bizum || datosCobro?.iban) && (
+                          <button
+                            onClick={async () => {
+                              const dato = (datosCobro.bizum || datosCobro.iban) as string
+                              await navigator.clipboard.writeText(dato.replace(/\s+/g, '')).catch(() => undefined)
+                              avisar(`${datosCobro.bizum ? 'Bizum' : 'IBAN'} copiado`)
+                            }}
+                            className="mt-1 flex items-center gap-1.5 text-[13.5px] font-semibold"
+                            style={{ color: 'var(--in)' }}
+                          >
+                            <Copy size={13} /> {datosCobro.bizum ? `Bizum ${datosCobro.bizum}` : `IBAN ${datosCobro.iban}`}
+                          </button>
+                        )}
                       </div>
                       <Boton variante="secundario" className="min-h-10 text-[15px] px-3" onClick={() => saldar(p)} disabled={grupo.archived}>
                         Saldar
@@ -261,23 +335,36 @@ export function PaginaGrupo() {
       )}
 
       {/* Acciones del grupo */}
-      <div className="grid grid-cols-3 gap-2 pt-2">
-        <Boton variante="secundario" className="text-[15px] flex-col !gap-1 py-3 min-h-16" onClick={exportar}>
+      <div className={`grid gap-2 pt-2 ${usuario && editable ? 'grid-cols-4' : 'grid-cols-3'}`}>
+        {usuario && editable && (
+          <Boton variante="secundario" className="text-[14px] flex-col !gap-1 py-3 min-h-16 !px-2" onClick={invitar}>
+            <Link2 size={19} /> Invitar
+          </Boton>
+        )}
+        <Boton variante="secundario" className="text-[14px] flex-col !gap-1 py-3 min-h-16 !px-2" onClick={exportar}>
           <Download size={19} /> Exportar
         </Boton>
-        <Boton
-          variante="secundario"
-          className="text-[15px] flex-col !gap-1 py-3 min-h-16"
-          onClick={async () => {
-            await actualizarGrupo(grupo.id, { archived: !grupo.archived })
-            avisar(grupo.archived ? 'Grupo recuperado' : 'Grupo archivado')
-          }}
-        >
-          {grupo.archived ? <ArchiveRestore size={19} /> : <Archive size={19} />} {grupo.archived ? 'Recuperar' : 'Archivar'}
-        </Boton>
-        <Boton variante="peligro" className="text-[15px] flex-col !gap-1 py-3 min-h-16" onClick={borrar}>
-          <Trash2 size={19} /> Borrar
-        </Boton>
+        {editable ? (
+          <>
+            <Boton
+              variante="secundario"
+              className="text-[14px] flex-col !gap-1 py-3 min-h-16 !px-2"
+              onClick={async () => {
+                await actualizarGrupo(grupo.id, { archived: !grupo.archived })
+                avisar(grupo.archived ? 'Grupo recuperado' : 'Grupo archivado')
+              }}
+            >
+              {grupo.archived ? <ArchiveRestore size={19} /> : <Archive size={19} />} {grupo.archived ? 'Recuperar' : 'Archivar'}
+            </Boton>
+            <Boton variante="peligro" className="text-[14px] flex-col !gap-1 py-3 min-h-16 !px-2" onClick={borrar}>
+              <Trash2 size={19} /> Borrar
+            </Boton>
+          </>
+        ) : (
+          <Boton variante="peligro" className="text-[14px] flex-col !gap-1 py-3 min-h-16 !px-2 col-span-2" onClick={salirse}>
+            <LogOut size={19} /> Salir del grupo
+          </Boton>
+        )}
       </div>
 
       </Hoja>
@@ -287,7 +374,7 @@ export function PaginaGrupo() {
   )
 }
 
-function FilaGasto({ gasto: g, meId, nombres, onClick }: { gasto: GroupExpense; meId: string; nombres: Map<string, string>; onClick: () => void }) {
+function FilaGasto({ gasto: g, meId, nombres, onClick, autor }: { gasto: GroupExpense; meId: string; nombres: Map<string, string>; onClick: () => void; autor?: string }) {
   const miParte = g.shares.find((s) => s.memberId === meId)?.amount ?? 0
   const pagueYo = g.paidBy === meId
   const efecto = (pagueYo ? g.amount : 0) - miParte // + me deben, - debo
@@ -315,6 +402,13 @@ function FilaGasto({ gasto: g, meId, nombres, onClick }: { gasto: GroupExpense; 
           {pagueYo ? 'Pagaste' : `Pagó ${nombres.get(g.paidBy)}`} {g.original ? enDivisa(g.original.amount, g.original.currency) : <Importe valor={g.amount} />}
           {g.hasReceipt && <Paperclip size={12} className="inline ml-1 -mt-0.5" aria-label="Con foto del ticket" />}
         </span>
+        {(autor || g.fijoId) && (
+          <span className="block text-[12.5px] truncate" style={{ color: 'var(--faint)' }}>
+            {g.fijoId ? 'Gasto fijo' : ''}
+            {g.fijoId && autor ? ' · ' : ''}
+            {autor ? `Añadido por ${autor}` : ''}
+          </span>
+        )}
       </span>
       <span className="text-right shrink-0">
         <span className="block text-[13.5px]" style={{ color: 'var(--muted)' }}>

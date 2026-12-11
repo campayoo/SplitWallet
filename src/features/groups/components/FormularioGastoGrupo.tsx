@@ -10,6 +10,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, Minus, Plus, Trash2 } from 'lucide-react'
 import { db, generarId } from '../../../db'
 import { Sheet, Boton, Segmentado, Campo, Avatar, Importe, ChipEditando } from '../../../components/ui'
+import { useFotos } from '../../../lib/perfil'
 import { avisar, confirmar } from '../../../components/ui/feedback'
 import { dinero, leerImporte, leerTasa, redondear } from '../../../lib/dinero'
 import { useAjustes } from '../../../lib/ajustes'
@@ -52,6 +53,7 @@ interface Props {
 export function FormularioGastoGrupo({ abierto, grupoInicial, editar, onCerrar, onSinGrupos }: Props) {
   const grupos = useLiveQuery(() => db.groups.filter((g) => !g.archived).reverse().sortBy('createdAt'), []) ?? null
 
+  const fotoMiembro = useFotos()
   const [grupoId, setGrupoId] = useState('')
   const [concepto, setConcepto] = useState('')
   const [emoji, setEmoji] = useState('🧾')
@@ -315,7 +317,7 @@ export function FormularioGastoGrupo({ abierto, grupoInicial, editar, onCerrar, 
                     border: '1px solid var(--line)',
                   }}
                 >
-                  <Avatar nombre={m.name} tam={28} />
+                  <Avatar nombre={m.name} foto={fotoMiembro(m, grupo.meId)} tam={28} />
                   {m.id === grupo.meId ? 'Yo' : m.name}
                 </button>
               )
@@ -344,7 +346,7 @@ export function FormularioGastoGrupo({ abierto, grupoInicial, editar, onCerrar, 
               const nombre = m.id === grupo.meId ? `${m.name} (yo)` : m.name
               return (
                 <div key={m.id} className="flex items-center gap-3 px-3.5 py-2.5 min-h-14" style={{ borderColor: 'var(--line)' }}>
-                  <Avatar nombre={m.name} tam={32} />
+                  <Avatar nombre={m.name} foto={fotoMiembro(m, grupo.meId)} tam={32} />
                   <span className="flex-1 min-w-0 font-semibold truncate">{nombre}</span>
                   {modo === 'igual' && (
                     <>

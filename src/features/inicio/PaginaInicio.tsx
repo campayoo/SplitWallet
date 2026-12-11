@@ -5,6 +5,8 @@
  * - Hoja con el ritmo de gasto del mes, últimos movimientos, grupos y próximos cargos
  */
 import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { usePerfil } from '../../lib/perfil'
+import { useAmigos } from '../../lib/amigos'
 import { useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Eye, EyeOff, Plus, ArrowDownLeft, Split, MoreHorizontal, Search, CalendarDays, PiggyBank, ChartColumn, FileText, Download, X, ChevronDown } from 'lucide-react'
@@ -28,6 +30,8 @@ import type { Category, Transaction } from '../../types'
 const BOTON_HERO = { background: 'var(--h-chip)', color: 'var(--h-fg)' }
 
 export function PaginaInicio() {
+  const perfil = usePerfil()
+  const solicitudes = useAmigos().lista.filter((r) => r.tipo === 'recibida').length
   const navigate = useNavigate()
   const { nombre, ocultarImportes } = useAjustes()
   const ahora = new Date()
@@ -90,8 +94,9 @@ export function PaginaInicio() {
       <Hero>
         {/* Barra superior */}
         <div className="flex items-center gap-2.5 px-4 md:px-6">
-          <button onClick={() => navigate('/perfil')} aria-label="Tu perfil" className="grid place-items-center w-10 h-10 rounded-full bg-[var(--h-btn-bg)] text-[color:var(--h-btn-fg)] font-extrabold shrink-0">
-            {(nombre || 'S').trim()[0]?.toUpperCase()}
+          <button onClick={() => navigate('/perfil')} aria-label="Tu perfil" className="relative grid place-items-center w-10 h-10 rounded-full bg-[var(--h-btn-bg)] text-[color:var(--h-btn-fg)] font-extrabold shrink-0 overflow-visible">
+            {perfil.foto ? <img src={perfil.foto} alt="" referrerPolicy="no-referrer" className="w-10 h-10 rounded-full object-cover" /> : (nombre || 'S').trim()[0]?.toUpperCase()}
+            {solicitudes > 0 && <span className="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full" style={{ background: 'var(--out)', boxShadow: '0 0 0 2px var(--bg)' }} aria-label={`${solicitudes} solicitudes de amistad`} />}
           </button>
           <button onClick={() => navigate('/personal?buscar=1')} className="flex-1 flex items-center gap-2 h-10 px-4 rounded-full text-[15px] text-[color:var(--h-muted)]" style={BOTON_HERO}>
             <Search size={17} /> Buscar

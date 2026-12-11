@@ -10,6 +10,7 @@
 import { db, generarId } from '../../../db'
 import { redondear } from '../../../lib/dinero'
 import { hoyIso } from '../../../lib/fechas'
+import { obtenerUsuario } from '../../../lib/cuenta'
 import type { ExpenseShare, Group, GroupExpense, GroupMember, Settlement, SplitMode } from '../../../types'
 
 // ---------- Cálculos puros (testeables) ----------
@@ -102,16 +103,22 @@ export function miGastoReal(gastos: GroupExpense[], meId: string): number {
 
 // ---------- Persistencia ----------
 
-export async function crearGrupo(datos: { name: string; emoji: string; color: string; miNombre: string; otros: string[] }): Promise<Group> {
-  const yo: GroupMember = { id: generarId('m'), name: datos.miNombre.trim() || 'Yo' }
+export async function crearGrupo(datos: { name: string; emoji: string; color: string; miNombre: string; otros: string[]; amigos?: { userId: string; name: string }[] }): Promise<Group> {
+  const uid = obtenerUsuario()?.id
+  const yo: GroupMember = { id: generarId('m'), name: datos.miNombre.trim() || 'Yo', ...(uid ? { userId: uid } : {}) }
   const grupo: Group = {
     id: generarId('g'),
     name: datos.name.trim(),
     emoji: datos.emoji,
     color: datos.color,
-    members: [yo, ...datos.otros.filter((n) => n.trim()).map((n) => ({ id: generarId('m'), name: n.trim() }))],
+    members: [
+      yo,
+      ...(datos.amigos ?? []).map((a) => ({ id: generarId('m'), name: a.name, userId: a.userId })),
+      ...datos.otros.filter((n) => n.trim()).map((n) => ({ id: generarId('m'), name: n.trim() })),
+    ],
     meId: yo.id,
     createdAt: Date.now(),
+    ...(uid ? { creador: uid } : {}),
   }
   await db.groups.add(grupo)
   return grupo
@@ -122,17 +129,35 @@ export async function actualizarGrupo(id: string, cambios: Partial<Omit<Group, '
 }
 
 export async function eliminarGrupo(id: string): Promise<void> {
-  await db.transaction('rw', db.groups, db.groupExpenses, async () => {
+  await db.transaction('rw', db.groups, db.groupExpenses, db.groupFixed, async () => {
     await db.groupExpenses.where('groupId').equals(id).delete()
+    await db.groupFixed.where('groupId').equals(id).delete()
     await db.groups.delete(id)
   })
 }
 
+/** ¿Puedo editar este grupo (nombre, personas, borrar)? Solo quien lo creó. */
+export function puedoEditarGrupo(g: Group): boolean {
+  const uid = obtenerUsuario()?.id
+  return !g.remoto || !g.creador || g.creador === uid
+}
+
+/** ¿Puedo editar este gasto? El que lo añadió o quien creó el grupo. */
+export function puedoEditarGasto(g: Group, gasto: { autor?: string }): boolean {
+  const uid = obtenerUsuario()?.id
+  return !g.remoto || !gasto.autor || gasto.autor === uid || g.creador === uid
+}
+
 export async function guardarGastoGrupo(gasto: Omit<GroupExpense, 'id' | 'createdAt'> & { id?: string }): Promise<GroupExpense> {
+  // Al editar se conserva quién lo añadió y de qué gasto fijo viene
+  const previo = gasto.id ? await db.groupExpenses.get(gasto.id) : undefined
   const completo: GroupExpense = {
     ...gasto,
     id: gasto.id ?? generarId('ge'),
-    createdAt: Date.now(),
+    createdAt: previo?.createdAt ?? Date.now(),
+    autor: previo?.autor ?? obtenerUsuario()?.id,
+    ...(previo?.fijoId ? { fijoId: previo.fijoId } : {}),
+    generado: false,
   }
   await db.groupExpenses.put(completo)
   return completo

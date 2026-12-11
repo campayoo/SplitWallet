@@ -13,6 +13,7 @@ import type {
   SavingsGoal,
   Group,
   GroupExpense,
+  GroupFixed,
   Adjunto,
 } from '../types'
 
@@ -49,6 +50,7 @@ export class SplitWalletDatabase extends Dexie {
   groups!: Table<Group, string>
   groupExpenses!: Table<GroupExpense, string>
   adjuntos!: Table<Adjunto, string>
+  groupFixed!: Table<GroupFixed, string>
 
   constructor() {
     super('SplitWalletDB')
@@ -86,6 +88,11 @@ export class SplitWalletDatabase extends Dexie {
     // Versión 4: fotos de tickets
     this.version(4).stores({
       adjuntos: 'id, ownerId, createdAt',
+    })
+
+    // Versión 5: gastos fijos de grupo (se sincronizan con la cuenta)
+    this.version(5).stores({
+      groupFixed: 'id, groupId',
     })
   }
 }

@@ -2,7 +2,7 @@
  * Cuenta de usuario con Supabase Auth (API REST, sin librerías extra).
  * - Crear cuenta, entrar con correo y contraseña o con Google, recuperar contraseña, salir
  * - La sesión se guarda en localStorage y se renueva sola antes de caducar
- * Los datos de la app siguen guardándose en el dispositivo (IndexedDB).
+ * Los datos se guardan en el dispositivo (IndexedDB) y, con sesión, se copian a la nube (lib/sync.ts).
  *
  * Configuración: rellena SUPABASE_URL y SUPABASE_CLAVE (la clave «anon public», que es pública)
  * o define VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY en Vercel.
@@ -13,10 +13,10 @@ const SUPABASE_URL = ''
 const SUPABASE_CLAVE = ''
 
 // Vite sustituye estas dos expresiones al compilar (variables de entorno de Vercel)
-const ENV_URL: string | undefined = import.meta.env?.VITE_SUPABASE_URL
-const ENV_CLAVE: string | undefined = import.meta.env?.VITE_SUPABASE_ANON_KEY
+const ENV_URL: string | undefined = import.meta.env.VITE_SUPABASE_URL
+const ENV_CLAVE: string | undefined = import.meta.env.VITE_SUPABASE_ANON_KEY
 export const URL_SERVIDOR = (ENV_URL || SUPABASE_URL).replace(/\/$/, '')
-const CLAVE = ENV_CLAVE || SUPABASE_CLAVE
+export const CLAVE = ENV_CLAVE || SUPABASE_CLAVE
 export const cuentaDisponible = Boolean(URL_SERVIDOR && CLAVE)
 
 export interface Usuario {
@@ -25,6 +25,7 @@ export interface Usuario {
   nombre: string
   creado: string
   proveedor: string
+  foto?: string
 }
 interface Sesion {
   access_token: string
@@ -65,6 +66,7 @@ function aUsuario(u: any): Usuario {
     nombre: u.user_metadata?.nombre || u.user_metadata?.full_name || u.user_metadata?.name || (u.email ?? '').split('@')[0],
     creado: u.created_at ?? new Date().toISOString(),
     proveedor: u.app_metadata?.provider ?? 'email',
+    foto: u.user_metadata?.avatar_url || u.user_metadata?.picture || undefined,
   }
 }
 function aSesion(d: any): Sesion {
@@ -121,9 +123,9 @@ export async function entrar(email: string, contrasena: string): Promise<void> {
 }
 
 /** Lleva a la pantalla de Google; al volver, «recogerRedireccion» guarda la sesión */
-export function entrarConGoogle(): void {
+export function entrarConGoogle(volverA = '/perfil'): void {
   if (!cuentaDisponible) return
-  const vuelta = `${location.origin}/perfil`
+  const vuelta = `${location.origin}${volverA}`
   location.href = `${URL_SERVIDOR}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(vuelta)}`
 }
 
@@ -192,4 +194,14 @@ export function useUsuario(): Usuario | null {
     },
     () => sesion?.usuario ?? null,
   )
+}
+
+export function obtenerUsuario(): Usuario | null {
+  return sesion?.usuario ?? null
+}
+
+/** Avisa cuando se entra o se sale de la cuenta */
+export function alCambiarSesion(f: () => void): () => void {
+  oyentes.add(f)
+  return () => oyentes.delete(f)
 }

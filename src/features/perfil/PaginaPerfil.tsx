@@ -1,110 +1,284 @@
 /**
  * PaginaPerfil — tu perfil y tu cuenta.
- * - Tarjeta con avatar, nombre, correo y antigüedad
- * - Resumen de tu actividad en la app
- * - Sin sesión: entrar, crear cuenta, Google y recuperar contraseña
- * - Con sesión: cambiar nombre y contraseña, cerrar sesión
+ * - Portada de color, foto (con editor), nombre, @usuario, frase y datos de actividad
+ * - Con cuenta: amigos, tu QR, sincronización, Bizum/IBAN para que te paguen, privacidad
+ * - Sin cuenta: entrar o crear cuenta (correo o Google)
  */
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { LogOut, KeyRound, Settings, ChevronRight, Mail, ShieldCheck, Smartphone, Cloud } from 'lucide-react'
+import { LogOut, KeyRound, Settings, ChevronRight, Mail, ShieldCheck, Smartphone, Cloud, Camera, Users, QrCode, Wallet, Lock, RefreshCw, AlertCircle } from 'lucide-react'
 import { db } from '../../db'
 import { CabeceraPagina } from '../../components/layout/AppLayout'
-import { Boton, Segmentado, colorDe } from '../../components/ui'
+import { Avatar, Boton, Segmentado, Sheet } from '../../components/ui'
 import { avisar, confirmar } from '../../components/ui/feedback'
-import { guardarAjustes, useAjustes } from '../../lib/ajustes'
+import { guardarAjustes } from '../../lib/ajustes'
 import { dinero } from '../../lib/dinero'
-import { cuentaDisponible, entrar, entrarConGoogle, registrar, recuperar, salir, cambiarContrasena, cambiarNombre, useUsuario } from '../../lib/cuenta'
+import { claveMes } from '../../lib/fechas'
+import { cuentaDisponible, entrar, entrarConGoogle, registrar, recuperar, salir, cambiarContrasena, useUsuario } from '../../lib/cuenta'
+import { PORTADAS, guardarPerfil, usePerfil, usePerfilesConocidos } from '../../lib/perfil'
+import { useAmigos, codigoBonito } from '../../lib/amigos'
+import { haceCuanto, sincronizar, useSync } from '../../lib/sync'
+import { EditorFoto } from './EditorFoto'
 
 type Modo = 'entrar' | 'crear'
 
 export function PaginaPerfil() {
   const navigate = useNavigate()
   const usuario = useUsuario()
-  const { nombre } = useAjustes()
-  const movimientos = useLiveQuery(() => db.transactions.toArray(), []) ?? []
-  const nGrupos = useLiveQuery(() => db.groups.count(), []) ?? 0
-  const nHuchas = useLiveQuery(() => db.goals.count(), []) ?? 0
-  const anio = String(new Date().getFullYear())
-  const gastadoAnio = useMemo(() => movimientos.filter((t) => t.type === 'gasto' && t.date.startsWith(anio)).reduce((s, t) => s + t.amount, 0), [movimientos, anio])
-  const primero = useMemo(() => movimientos.reduce<string | null>((m, t) => (!m || t.date < m ? t.date : m), null), [movimientos])
+  const perfil = usePerfil()
+  const sync = useSync()
+  const { lista } = useAmigos()
+  const conocidos = usePerfilesConocidos()
+  const [editorFoto, setEditorFoto] = useState(false)
+  const [editar, setEditar] = useState(false)
+  const mes = claveMes(new Date())
+  const gastadoMes = useLiveQuery(async () => (await db.transactions.where('date').startsWith(mes).toArray()).filter((t) => t.type === 'gasto').reduce((s, t) => s + t.amount, 0), [mes]) ?? 0
+  const nGrupos = useLiveQuery(() => db.groups.filter((g) => !g.archived).count(), []) ?? 0
+  const amigos = lista.filter((r) => r.tipo === 'amigo')
+  const recibidas = lista.filter((r) => r.tipo === 'recibida').length
 
-  const nombreVisible = usuario?.nombre || nombre || 'Tu perfil'
-  const desde = usuario?.creado ?? (primero ? `${primero}T00:00:00` : null)
+  const nombreVisible = perfil.nombre || usuario?.nombre || 'Tu perfil'
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <CabeceraPagina titulo="Perfil" />
 
       {/* Tarjeta de perfil */}
-      <section className="hero claro p-5 anim-hero">
-        <div className="flex items-center gap-4">
-          <span className="grid place-items-center w-[72px] h-[72px] rounded-[24px] text-white text-[28px] font-extrabold shrink-0" style={{ background: colorDe(nombreVisible) }} aria-hidden>
-            {iniciales(nombreVisible)}
-          </span>
-          <div className="min-w-0">
-            <p className="text-[22px] font-extrabold leading-tight truncate">{nombreVisible}</p>
-            <p className="text-[15px] truncate" style={{ color: 'var(--muted)' }}>
-              {usuario ? usuario.email : 'Sin cuenta · tus datos están en este dispositivo'}
+      <section className="card overflow-hidden anim-hero">
+        <div className="h-[104px] relative" style={{ background: PORTADAS[perfil.portada] ?? PORTADAS.violeta }} aria-hidden>
+          <div className="absolute inset-0" style={{ background: 'radial-gradient(circle at 85% 15%, rgba(255,255,255,.35), transparent 45%)' }} />
+        </div>
+        <div className="px-4 pb-4">
+          <div className="flex items-end justify-between -mt-12">
+            <button onClick={() => setEditorFoto(true)} className="relative rounded-full p-[3px] transition active:scale-95" style={{ background: 'conic-gradient(#2ee6a6,#7aa7ff,#ec4899,#2ee6a6)' }} aria-label="Cambiar foto de perfil">
+              <span className="block rounded-full p-[3px]" style={{ background: 'var(--surface)' }}>
+                <Avatar nombre={nombreVisible} foto={perfil.foto} tam={88} />
+              </span>
+              <span className="absolute right-0.5 bottom-0.5 grid place-items-center w-8 h-8 rounded-full" style={{ background: 'var(--accent-bg)', color: 'var(--accent-fg)', boxShadow: '0 0 0 3px var(--surface)' }}>
+                <Camera size={15} />
+              </span>
+            </button>
+            <Boton variante="secundario" className="!min-h-10 px-4" onClick={() => setEditar(true)}>
+              Editar perfil
+            </Boton>
+          </div>
+          <p className="text-[24px] font-extrabold tracking-tight leading-tight mt-3 truncate">{nombreVisible}</p>
+          <p className="text-[15px] truncate" style={{ color: 'var(--faint)' }}>
+            {usuario ? (perfil.usuario ? `@${perfil.usuario}` : usuario.email) : 'Sin cuenta · todo en este dispositivo'}
+          </p>
+          {perfil.bio && (
+            <p className="text-[15px] mt-2" style={{ color: 'var(--muted)' }}>
+              {perfil.bio}
             </p>
-            <div className="flex flex-wrap gap-1.5 mt-2">
-              <Chip icono={usuario ? <ShieldCheck size={14} /> : <Smartphone size={14} />} tono={usuario ? 'in' : 'neutro'}>
-                {usuario ? (usuario.proveedor === 'google' ? 'Sesión con Google' : 'Sesión iniciada') : 'Modo local'}
-              </Chip>
-              {desde && <Chip>Desde {new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' }).format(new Date(desde))}</Chip>}
-            </div>
+          )}
+          <div className="flex flex-wrap gap-1.5 mt-3">
+            {usuario ? (
+              <>
+                <Chip icono={sync.fase === 'error' ? <AlertCircle size={14} /> : <ShieldCheck size={14} />} tono={sync.fase === 'error' ? 'out' : 'in'}>
+                  {sync.fase === 'sincronizando' ? 'Sincronizando…' : sync.fase === 'error' ? 'Sin sincronizar' : 'Sincronizado'}
+                </Chip>
+                {usuario.proveedor === 'google' && <Chip>Google</Chip>}
+              </>
+            ) : (
+              <Chip icono={<Smartphone size={14} />}>Modo local</Chip>
+            )}
+          </div>
+          <div className="grid grid-cols-3 gap-2 mt-4">
+            <Dato valor={usuario ? String(amigos.length) : '–'} texto={amigos.length === 1 ? 'amigo' : 'amigos'} />
+            <Dato valor={String(nGrupos)} texto={nGrupos === 1 ? 'grupo' : 'grupos'} />
+            <Dato valor={dinero(gastadoMes, { decimales: 0 })} texto="este mes" />
           </div>
         </div>
-        <div className="grid grid-cols-3 gap-2 mt-5">
-          <Dato valor={String(movimientos.length)} texto="movimientos" />
-          <Dato valor={String(nGrupos)} texto={nGrupos === 1 ? 'grupo' : 'grupos'} />
-          <Dato valor={dinero(gastadoAnio, { decimales: 0 })} texto={`gastado en ${anio}`} />
-        </div>
-        {nHuchas > 0 && (
-          <p className="text-[14.5px] mt-3" style={{ color: 'var(--muted)' }}>
-            Y {nHuchas} {nHuchas === 1 ? 'hucha' : 'huchas'} en marcha.
-          </p>
-        )}
       </section>
 
-      {usuario ? <CuentaIniciada nombreActual={usuario.nombre} proveedor={usuario.proveedor} /> : <Acceso />}
+      {usuario ? (
+        <>
+          <section className="card overflow-hidden divide-y" style={{ borderColor: 'var(--line)' }}>
+            <Fila icono={<Users size={19} />} texto="Amigos" onClick={() => navigate('/perfil/amigos')}>
+              <span className="flex -space-x-2">
+                {amigos.slice(0, 3).map((a) => (
+                  <Avatar key={a.persona} nombre={conocidos[a.persona]?.nombre || '?'} foto={conocidos[a.persona]?.foto_url} tam={26} borde="var(--surface)" />
+                ))}
+              </span>
+              {recibidas > 0 && <span className="min-w-5 h-5 px-1.5 grid place-items-center rounded-full text-[12px] font-bold text-white" style={{ background: 'var(--out)' }}>{recibidas}</span>}
+            </Fila>
+            <Fila icono={<QrCode size={19} />} texto="Mi código QR" onClick={() => navigate('/perfil/amigos')}>
+              <span className="text-[14.5px] font-semibold tracking-wider" style={{ color: 'var(--faint)' }}>
+                {codigoBonito(perfil.codigo)}
+              </span>
+            </Fila>
+            <Fila icono={<Wallet size={19} />} texto="Para que te paguen" onClick={() => setEditar(true)}>
+              <span className="text-[14.5px] truncate max-w-[140px]" style={{ color: 'var(--faint)' }}>
+                {perfil.bizum ? `Bizum ${perfil.bizum}` : perfil.iban ? 'IBAN' : 'Añadir Bizum'}
+              </span>
+            </Fila>
+            <Fila icono={<RefreshCw size={19} className={sync.fase === 'sincronizando' ? 'animate-spin' : ''} />} texto="Sincronización" onClick={() => void sincronizar()}>
+              <span className="text-[14.5px]" style={{ color: sync.fase === 'error' ? 'var(--out)' : 'var(--faint)' }}>
+                {sync.fase === 'error' ? 'Reintentar' : sync.ultima ? haceCuanto(sync.ultima) : '…'}
+              </span>
+            </Fila>
+            <label className="flex items-center gap-3 px-4 min-h-14 cursor-pointer">
+              <span style={{ color: 'var(--muted)' }}>
+                <Lock size={19} />
+              </span>
+              <span className="flex-1">
+                <span className="block font-semibold">Encontrarme por correo</span>
+                <span className="block text-[13.5px]" style={{ color: 'var(--faint)' }}>
+                  Si lo quitas, solo por @usuario, código o QR
+                </span>
+              </span>
+              <input type="checkbox" className="w-5 h-5 accent-[var(--in)]" checked={perfil.buscableCorreo} onChange={(e) => guardarPerfil({ buscableCorreo: e.target.checked }).catch((err) => avisar(err.message))} />
+            </label>
+          </section>
+          <p className="text-[14px] px-1 flex gap-2" style={{ color: 'var(--faint)' }}>
+            <Cloud size={16} className="shrink-0 mt-0.5" /> Tus movimientos, huchas, presupuestos y grupos se guardan en tu cuenta y se ven igual en todos tus dispositivos. Las fotos de tickets se quedan en el móvil.
+          </p>
+          <CuentaIniciada proveedor={usuario.proveedor} email={usuario.email} />
+        </>
+      ) : (
+        <Acceso />
+      )}
 
       <section className="card overflow-hidden">
-        <button onClick={() => navigate('/ajustes')} className="w-full flex items-center gap-3 px-4 min-h-14 text-left active:bg-[var(--surface-2)]">
-          <Settings size={20} style={{ color: 'var(--muted)' }} />
-          <span className="flex-1 font-semibold">Ajustes de la app</span>
-          <ChevronRight size={18} style={{ color: 'var(--faint)' }} />
-        </button>
+        <Fila icono={<Settings size={19} />} texto="Ajustes de la app" onClick={() => navigate('/ajustes')} />
       </section>
+
+      <EditorFoto abierto={editorFoto} onCerrar={() => setEditorFoto(false)} hayFoto={!!perfil.foto} fotoGoogle={usuario?.foto} onGuardar={async (f) => {
+        await guardarPerfil({ foto: f })
+        avisar(f ? 'Foto guardada' : 'Foto quitada')
+      }} />
+      <EditarPerfil abierto={editar} onCerrar={() => setEditar(false)} conCuenta={!!usuario} />
     </div>
   )
 }
 
-function CuentaIniciada({ nombreActual, proveedor }: { nombreActual: string; proveedor: string }) {
-  const [nuevoNombre, setNuevoNombre] = useState(nombreActual)
-  const [contrasena, setContrasena] = useState('')
+function Fila({ icono, texto, onClick, children }: { icono: ReactNode; texto: string; onClick: () => void; children?: ReactNode }) {
+  return (
+    <button onClick={onClick} className="w-full flex items-center gap-3 px-4 min-h-14 text-left active:bg-[var(--surface-2)]" style={{ borderColor: 'var(--line)' }}>
+      <span style={{ color: 'var(--muted)' }}>{icono}</span>
+      <span className="flex-1 font-semibold">{texto}</span>
+      {children}
+      <ChevronRight size={18} style={{ color: 'var(--faint)' }} />
+    </button>
+  )
+}
+
+function EditarPerfil({ abierto, onCerrar, conCuenta }: { abierto: boolean; onCerrar: () => void; conCuenta: boolean }) {
+  const perfil = usePerfil()
+  const [nombre, setNombre] = useState('')
+  const [usuario, setUsuario] = useState('')
+  const [bio, setBio] = useState('')
+  const [portada, setPortada] = useState('violeta')
+  const [bizum, setBizum] = useState('')
+  const [iban, setIban] = useState('')
   const [ocupado, setOcupado] = useState(false)
-  const guardarNombre = async () => {
-    const n = nuevoNombre.trim()
-    if (!n) return
+  const [error, setError] = useState('')
+  useEffect(() => {
+    if (!abierto) return
+    setNombre(perfil.nombre)
+    setUsuario(perfil.usuario ?? '')
+    setBio(perfil.bio)
+    setPortada(perfil.portada)
+    setBizum(perfil.bizum ?? '')
+    setIban(perfil.iban ?? '')
+    setError('')
+  }, [abierto, perfil])
+
+  const guardar = async () => {
+    setError('')
+    const u = usuario.trim().toLowerCase().replace(/^@/, '')
+    if (conCuenta && !/^[a-z0-9_.]{3,20}$/.test(u)) return setError('El usuario: de 3 a 20 letras minúsculas, números, punto o _.')
+    if (bizum && !/^\+?[\d\s]{9,15}$/.test(bizum.trim())) return setError('El Bizum debe ser un número de teléfono.')
     setOcupado(true)
     try {
-      await cambiarNombre(n)
-      guardarAjustes({ nombre: n })
-      avisar('Nombre guardado')
+      await guardarPerfil({
+        nombre: nombre.trim(),
+        ...(conCuenta && u !== perfil.usuario ? { usuario: u } : {}),
+        bio: bio.trim(),
+        portada,
+        bizum: bizum.trim() || null,
+        iban: iban.trim().toUpperCase() || null,
+      })
+      avisar('Perfil guardado')
+      onCerrar()
     } catch (e) {
-      avisar((e as Error).message)
+      setError((e as Error).message)
     } finally {
       setOcupado(false)
     }
   }
+
+  return (
+    <Sheet
+      abierto={abierto}
+      onCerrar={onCerrar}
+      titulo="Editar perfil"
+      pie={
+        <Boton bloque onClick={guardar} disabled={ocupado || !nombre.trim()}>
+          {ocupado ? 'Guardando…' : 'Guardar'}
+        </Boton>
+      }
+    >
+      <div className="space-y-4">
+        <div>
+          <p className="text-[15px] font-semibold mb-2" style={{ color: 'var(--muted)' }}>
+            Portada
+          </p>
+          <div className="flex gap-2 flex-wrap">
+            {Object.entries(PORTADAS).map(([k, fondo]) => (
+              <button key={k} onClick={() => setPortada(k)} aria-label={`Portada ${k}`} aria-pressed={portada === k} className="w-14 h-10 rounded-xl transition" style={{ background: fondo, boxShadow: portada === k ? '0 0 0 3px var(--surface), 0 0 0 5px var(--text)' : undefined }} />
+            ))}
+          </div>
+        </div>
+        <Entrada etiqueta="Nombre" valor={nombre} onCambio={setNombre} autocompletar="name" />
+        {conCuenta && (
+          <label className="block space-y-1.5">
+            <span className="block text-[15px] font-semibold" style={{ color: 'var(--muted)' }}>
+              Usuario
+            </span>
+            <span className="flex items-center min-h-12 px-4 rounded-2xl" style={{ background: 'var(--surface-2)' }}>
+              <span className="font-semibold" style={{ color: 'var(--faint)' }}>
+                @
+              </span>
+              <input value={usuario} onChange={(e) => setUsuario(e.target.value.toLowerCase().replace(/[^a-z0-9_.@]/g, ''))} maxLength={21} autoCapitalize="none" autoCorrect="off" className="flex-1 bg-transparent outline-none text-[16px] ml-0.5" />
+            </span>
+          </label>
+        )}
+        <label className="block space-y-1.5">
+          <span className="flex justify-between text-[15px] font-semibold" style={{ color: 'var(--muted)' }}>
+            Frase <span style={{ color: 'var(--faint)' }}>{bio.length}/80</span>
+          </span>
+          <input value={bio} maxLength={80} onChange={(e) => setBio(e.target.value)} placeholder="Ahorrando para el viaje a Malta ✈️" className="w-full min-h-12 px-4 rounded-2xl outline-none text-[16px]" style={{ background: 'var(--surface-2)', color: 'var(--text)' }} />
+        </label>
+        <div className="rounded-2xl p-3.5 space-y-3" style={{ border: '1px dashed var(--line)' }}>
+          <p className="text-[14px]" style={{ color: 'var(--muted)' }}>
+            <b style={{ color: 'var(--text)' }}>Para que te paguen.</b> Lo verán tus amigos y la gente de tus grupos al saldar cuentas.
+          </p>
+          <Entrada etiqueta="Bizum (teléfono)" valor={bizum} onCambio={setBizum} tipo="tel" autocompletar="tel" />
+          <Entrada etiqueta="IBAN" valor={iban} onCambio={setIban} />
+        </div>
+        {error && (
+          <p role="alert" className="text-[14.5px] font-semibold" style={{ color: 'var(--out)' }}>
+            {error}
+          </p>
+        )}
+      </div>
+    </Sheet>
+  )
+}
+
+function CuentaIniciada({ proveedor, email }: { proveedor: string; email: string }) {
+  const [contrasena, setContrasena] = useState('')
+  const [abierta, setAbierta] = useState(false)
+  const [ocupado, setOcupado] = useState(false)
   const guardarContrasena = async () => {
     if (contrasena.length < 6) return avisar('La contraseña debe tener al menos 6 caracteres')
     setOcupado(true)
     try {
       await cambiarContrasena(contrasena)
       setContrasena('')
+      setAbierta(false)
       avisar('Contraseña cambiada')
     } catch (e) {
       avisar((e as Error).message)
@@ -113,32 +287,34 @@ function CuentaIniciada({ nombreActual, proveedor }: { nombreActual: string; pro
     }
   }
   const cerrar = async () => {
-    if (!(await confirmar({ titulo: 'Cerrar sesión', texto: 'Tus datos seguirán en este dispositivo.', confirmar: 'Cerrar sesión' }))) return
+    if (!(await confirmar({ titulo: 'Cerrar sesión', texto: 'Tus datos personales se quedan en este dispositivo. Los grupos de tus amigos dejarán de verse hasta que vuelvas a entrar.', confirmar: 'Cerrar sesión' }))) return
     await salir()
     avisar('Has cerrado sesión')
   }
   return (
     <section className="space-y-3">
       <h2 className="text-[17px] font-extrabold px-1">Tu cuenta</h2>
-      <div className="card p-4 space-y-4">
-        <Entrada etiqueta="Nombre" valor={nuevoNombre} onCambio={setNuevoNombre} autocompletar="name" />
-        <Boton variante="secundario" bloque disabled={ocupado || nuevoNombre.trim() === nombreActual} onClick={guardarNombre}>
-          Guardar nombre
-        </Boton>
+      <div className="card overflow-hidden divide-y" style={{ borderColor: 'var(--line)' }}>
+        <div className="flex items-center gap-3 px-4 min-h-14">
+          <Mail size={19} style={{ color: 'var(--muted)' }} />
+          <span className="flex-1 min-w-0 truncate">{email}</span>
+          <span className="text-[13.5px] font-semibold" style={{ color: 'var(--faint)' }}>
+            {proveedor === 'google' ? 'Google' : 'Correo'}
+          </span>
+        </div>
         {proveedor === 'email' && (
-          <>
-            <Entrada etiqueta="Nueva contraseña" valor={contrasena} onCambio={setContrasena} tipo="password" autocompletar="new-password" />
-            <Boton variante="secundario" bloque disabled={ocupado || !contrasena} onClick={guardarContrasena}>
-              <KeyRound size={18} /> Cambiar contraseña
-            </Boton>
-          </>
+          <div style={{ borderColor: 'var(--line)' }}>
+            <Fila icono={<KeyRound size={19} />} texto="Cambiar contraseña" onClick={() => setAbierta(!abierta)} />
+            {abierta && (
+              <div className="px-4 pb-4 space-y-3">
+                <Entrada etiqueta="Nueva contraseña" valor={contrasena} onCambio={setContrasena} tipo="password" autocompletar="new-password" />
+                <Boton variante="secundario" bloque disabled={ocupado || !contrasena} onClick={guardarContrasena}>
+                  Guardar contraseña
+                </Boton>
+              </div>
+            )}
+          </div>
         )}
-      </div>
-      <div className="card p-4 flex items-start gap-3">
-        <Cloud size={20} className="shrink-0 mt-0.5" style={{ color: 'var(--muted)' }} />
-        <p className="text-[14.5px]" style={{ color: 'var(--muted)' }}>
-          Tus movimientos y grupos siguen guardados en este dispositivo. Para pasarlos a otro, usa <b>Exportar copia</b> en Ajustes.
-        </p>
       </div>
       <Boton variante="peligro" bloque onClick={cerrar}>
         <LogOut size={18} /> Cerrar sesión
@@ -146,7 +322,6 @@ function CuentaIniciada({ nombreActual, proveedor }: { nombreActual: string; pro
     </section>
   )
 }
-
 
 function Acceso() {
   const [modo, setModo] = useState<Modo>('entrar')
@@ -200,6 +375,9 @@ function Acceso() {
   return (
     <section className="space-y-3">
       <h2 className="text-[17px] font-extrabold px-1">{modo === 'entrar' ? 'Inicia sesión' : 'Crea tu cuenta'}</h2>
+      <p className="text-[14.5px] px-1 -mt-1" style={{ color: 'var(--muted)' }}>
+        Con cuenta ves tus gastos en todos tus dispositivos, añades amigos y compartís grupos.
+      </p>
       <form onSubmit={enviar} className="card p-4 space-y-4" noValidate>
         {!cuentaDisponible && (
           <p className="text-[14.5px] rounded-xl p-3" style={{ background: 'var(--surface-2)', color: 'var(--muted)' }}>
@@ -235,7 +413,7 @@ function Acceso() {
         <Boton type="submit" bloque disabled={ocupado || !cuentaDisponible}>
           <Mail size={18} /> {modo === 'entrar' ? 'Entrar con correo' : 'Crear cuenta'}
         </Boton>
-        <Boton type="button" variante="secundario" bloque disabled={!cuentaDisponible} onClick={entrarConGoogle}>
+        <Boton type="button" variante="secundario" bloque disabled={!cuentaDisponible} onClick={() => entrarConGoogle(sessionStorage.getItem('sw-volver') || '/perfil')}>
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
             <path fill="#4285F4" d="M22.6 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-8Z" />
             <path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23Z" />
@@ -276,11 +454,11 @@ function Entrada({ etiqueta, valor, onCambio, tipo = 'text', autocompletar }: { 
   )
 }
 
-function Chip({ children, icono, tono = 'neutro' }: { children: ReactNode; icono?: ReactNode; tono?: 'in' | 'neutro' }) {
+function Chip({ children, icono, tono = 'neutro' }: { children: ReactNode; icono?: ReactNode; tono?: 'in' | 'out' | 'neutro' }) {
   return (
     <span
       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[13.5px] font-bold"
-      style={tono === 'in' ? { background: 'color-mix(in srgb, var(--in) 14%, transparent)', color: 'var(--in)' } : { background: 'var(--surface-2)', color: 'var(--muted)' }}
+      style={tono !== 'neutro' ? { background: `color-mix(in srgb, var(--${tono}) 14%, transparent)`, color: `var(--${tono})` } : { background: 'var(--surface-2)', color: 'var(--muted)' }}
     >
       {icono}
       {children}
@@ -290,22 +468,11 @@ function Chip({ children, icono, tono = 'neutro' }: { children: ReactNode; icono
 
 function Dato({ valor, texto }: { valor: string; texto: string }) {
   return (
-    <div className="rounded-2xl p-3" style={{ background: 'var(--surface-2)' }}>
+    <div className="rounded-2xl p-3 text-center" style={{ background: 'var(--surface-2)' }}>
       <p className="num text-[20px] font-extrabold tracking-tight truncate">{valor}</p>
       <p className="text-[13.5px] font-semibold leading-tight" style={{ color: 'var(--muted)' }}>
         {texto}
       </p>
     </div>
-  )
-}
-
-function iniciales(n: string): string {
-  return (
-    n
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((p) => p[0]?.toUpperCase())
-      .join('') || '?'
   )
 }

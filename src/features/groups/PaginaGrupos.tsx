@@ -9,11 +9,13 @@ import { db } from '../../db'
 import { Hero, Hoja, CifraGrande, PastillaHero, degradadoGrupo } from '../../components/ui/Hero'
 import { useContador, useTituloCompacto } from '../../lib/efectos'
 import { Boton, Importe, Vacio, Avatar, TituloSeccion } from '../../components/ui'
+import { useFotos } from '../../lib/perfil'
 import { redondear } from '../../lib/dinero'
 import { calcularSaldos, totalGastado } from './services/groupService'
 import { FormularioGrupo } from './components/FormularioGrupo'
 
 export function PaginaGrupos() {
+  const foto = useFotos()
   const refTitulo = useTituloCompacto('Grupos')
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
@@ -94,7 +96,7 @@ export function PaginaGrupos() {
                 <div className="flex items-center justify-between">
                   <div className="flex -space-x-2">
                     {g.members.slice(0, 5).map((m) => (
-                      <Avatar key={m.id} nombre={m.name} tam={30} borde="var(--surface)" />
+                      <Avatar key={m.id} nombre={m.name} foto={foto(m, g.meId)} tam={30} borde="var(--surface)" />
                     ))}
                     {g.members.length > 5 && (
                       <span className="grid place-items-center w-[30px] h-[30px] rounded-full text-[13.5px] font-bold" style={{ background: 'var(--surface-2)', boxShadow: '0 0 0 2px var(--surface)' }}>

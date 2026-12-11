@@ -3,7 +3,7 @@
  * Rutas, hojas globales (botón +), avisos y tareas de arranque.
  */
 import { useEffect } from 'react'
-import { BrowserRouter, HashRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, HashRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
 import { HojasGlobales } from './components/layout/HojasGlobales'
 import { PantallaBloqueo } from './components/layout/PantallaBloqueo'
@@ -15,7 +15,11 @@ import { PaginaGrupo } from './features/groups/PaginaGrupo'
 import { PaginaAjustes } from './features/ajustes/PaginaAjustes'
 import { PaginaInforme } from './features/informe/PaginaInforme'
 import { PaginaPerfil } from './features/perfil/PaginaPerfil'
-import { recogerRedireccion, sesionValida } from './lib/cuenta'
+import { PaginaAmigos } from './features/perfil/PaginaAmigos'
+import { PaginaInvitacion } from './features/perfil/PaginaInvitacion'
+import { recogerRedireccion, sesionValida, useUsuario } from './lib/cuenta'
+import { iniciarSync } from './lib/sync'
+import { generarFijos } from './features/groups/services/fijosService'
 import { inicializarDatosDefecto } from './db'
 import { procesarRecurrentes } from './features/personal/services/planService'
 import { aplicarTema } from './lib/ajustes'
@@ -30,8 +34,10 @@ function App() {
     aplicarTema()
     // cuenta: recoge la sesión al volver de Google y renueva la guardada
     recogerRedireccion().then(() => sesionValida())
+    iniciarSync()
     ;(async () => {
       await inicializarDatosDefecto()
+      await generarFijos()
       const n = await procesarRecurrentes()
       if (n > 0) avisar(n === 1 ? 'Se ha apuntado 1 movimiento recurrente' : `Se han apuntado ${n} movimientos recurrentes`)
     })()
@@ -53,16 +59,32 @@ function App() {
           <Route path="/grupos/:id" element={<PaginaGrupo />} />
           <Route path="/ajustes" element={<PaginaAjustes />} />
           <Route path="/perfil" element={<PaginaPerfil />} />
+          <Route path="/perfil/amigos" element={<PaginaAmigos />} />
+          <Route path="/amigo/:codigo" element={<PaginaInvitacion tipo="amigo" />} />
+          <Route path="/unirse/:codigo" element={<PaginaInvitacion tipo="grupo" />} />
           <Route path="/informe" element={<PaginaInforme />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AppLayout>
+      <VolverTrasEntrar />
       <HojasGlobales />
       <Avisos />
       <Confirmaciones />
       <PantallaBloqueo />
     </Router>
   )
+}
+
+/** Tras entrar desde una invitación, vuelve a ella */
+function VolverTrasEntrar() {
+  const usuario = useUsuario()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  useEffect(() => {
+    const volver = sessionStorage.getItem('sw-volver')
+    if (usuario && volver && pathname === '/perfil') navigate(volver, { replace: true })
+  }, [usuario, pathname, navigate])
+  return null
 }
 
 export default App

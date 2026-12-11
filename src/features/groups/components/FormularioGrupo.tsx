@@ -2,12 +2,16 @@
  * FormularioGrupo — crear o editar un grupo (nombre, icono, miembros).
  */
 import { useEffect, useState } from 'react'
-import { Plus, X } from 'lucide-react'
+import { Plus, X, Check, UserPlus } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { Sheet, Boton, Campo, Avatar } from '../../../components/ui'
 import { avisar } from '../../../components/ui/feedback'
 import { generarId } from '../../../db'
 import { useAjustes } from '../../../lib/ajustes'
 import { crearGrupo, actualizarGrupo } from '../services/groupService'
+import { useUsuario } from '../../../lib/cuenta'
+import { useAmigos } from '../../../lib/amigos'
+import { usePerfil, usePerfilesConocidos } from '../../../lib/perfil'
 import type { Group } from '../../../types'
 
 const EMOJIS = ['🏝️', '🏠', '🍻', '🎓', '⚽', '🎉', '🚗', '🏔️', '🎿', '🛒', '💼', '❤️']
@@ -21,6 +25,15 @@ export function FormularioGrupo({ abierto, editar, onCerrar, onCreado }: { abier
   const [miNombre, setMiNombre] = useState('')
   const [miembros, setMiembros] = useState<{ id?: string; name: string }[]>([])
   const [nuevo, setNuevo] = useState('')
+  const [elegidos, setElegidos] = useState<string[]>([])
+  const navigate = useNavigate()
+  const usuario = useUsuario()
+  const yo = usePerfil()
+  const { lista } = useAmigos()
+  const conocidos = usePerfilesConocidos()
+  const amigos = lista.filter((r) => r.tipo === 'amigo' && conocidos[r.persona]).map((r) => conocidos[r.persona])
+  const yaDentro = new Set((editar?.members ?? []).map((m) => m.userId).filter(Boolean) as string[])
+  const nombreDe = (id: string) => conocidos[id]?.nombre || conocidos[id]?.usuario || 'Amigo'
 
   useEffect(() => {
     if (!abierto) return
@@ -30,6 +43,7 @@ export function FormularioGrupo({ abierto, editar, onCerrar, onCreado }: { abier
     setMiNombre(editar ? (editar.members.find((m) => m.id === editar.meId)?.name ?? '') : miNombreAjustes)
     setMiembros(editar ? editar.members.filter((m) => m.id !== editar.meId) : [])
     setNuevo('')
+    setElegidos([])
   }, [abierto, editar, miNombreAjustes])
 
   const anadir = () => {
@@ -49,14 +63,22 @@ export function FormularioGrupo({ abierto, editar, onCerrar, onCreado }: { abier
         emoji,
         color,
         members: [
-          { id: editar.meId, name: miNombre.trim() || 'Yo' },
-          ...pendientes.map((m) => ({ id: m.id ?? generarId('m'), name: m.name })),
+          { ...editar.members.find((m) => m.id === editar.meId), id: editar.meId, name: miNombre.trim() || 'Yo' },
+          ...pendientes.map((m) => ({ ...editar.members.find((x) => x.id === m.id), id: m.id ?? generarId('m'), name: m.name })),
+          ...elegidos.map((id) => ({ id: generarId('m'), name: nombreDe(id), userId: id })),
         ],
       })
       avisar('Grupo actualizado')
       onCerrar()
     } else {
-      const g = await crearGrupo({ name: nombre, emoji, color, miNombre: miNombre || 'Yo', otros: pendientes.map((m) => m.name) })
+      const g = await crearGrupo({
+        name: nombre,
+        emoji,
+        color,
+        miNombre: miNombre || 'Yo',
+        otros: pendientes.map((m) => m.name),
+        amigos: elegidos.map((id) => ({ userId: id, name: nombreDe(id) })),
+      })
       avisar('Grupo creado')
       onCerrar()
       onCreado?.(g)
@@ -69,7 +91,7 @@ export function FormularioGrupo({ abierto, editar, onCerrar, onCreado }: { abier
       onCerrar={onCerrar}
       titulo={editar ? 'Editar grupo' : 'Nuevo grupo'}
       pie={
-        <Boton bloque onClick={guardar} disabled={!nombre.trim() || (miembros.length === 0 && !nuevo.trim())}>
+        <Boton bloque onClick={guardar} disabled={!nombre.trim() || (miembros.length === 0 && !nuevo.trim() && elegidos.length === 0)}>
           {editar ? 'Guardar cambios' : 'Crear grupo'}
         </Boton>
       }
@@ -98,13 +120,67 @@ export function FormularioGrupo({ abierto, editar, onCerrar, onCreado }: { abier
           ))}
         </div>
 
+        <section>
+          <h3 className="text-[15px] font-semibold mb-2" style={{ color: 'var(--muted)' }}>
+            Amigos con cuenta
+          </h3>
+          {!usuario ? (
+            <button onClick={() => navigate('/perfil')} className="card w-full p-3.5 flex items-center gap-3 text-left">
+              <UserPlus size={20} style={{ color: 'var(--in)' }} />
+              <span className="flex-1 text-[14.5px]" style={{ color: 'var(--muted)' }}>
+                <b style={{ color: 'var(--text)' }}>Inicia sesión</b> para añadir amigos: verán el grupo y apuntarán gastos desde su móvil.
+              </span>
+            </button>
+          ) : amigos.length === 0 ? (
+            <button onClick={() => navigate('/perfil/amigos')} className="card w-full p-3.5 flex items-center gap-3 text-left">
+              <UserPlus size={20} style={{ color: 'var(--in)' }} />
+              <span className="flex-1 text-[14.5px]" style={{ color: 'var(--muted)' }}>
+                Todavía no tienes amigos en SplitWallet. <b style={{ color: 'var(--text)' }}>Añade a alguien</b> con tu enlace o tu QR.
+              </span>
+            </button>
+          ) : (
+            <>
+              <div className="flex gap-3 overflow-x-auto pb-1 -mx-1 px-1" role="group" aria-label="Elige amigos">
+                {amigos.map((a) => {
+                  const dentro = yaDentro.has(a.id)
+                  const marcado = dentro || elegidos.includes(a.id)
+                  return (
+                    <button
+                      key={a.id}
+                      disabled={dentro}
+                      aria-pressed={marcado}
+                      onClick={() => setElegidos(marcado ? elegidos.filter((x) => x !== a.id) : [...elegidos, a.id])}
+                      className="w-[68px] shrink-0 text-center transition active:scale-95"
+                    >
+                      <span className="relative inline-block" style={{ opacity: marcado ? 1 : 0.55 }}>
+                        <Avatar nombre={a.nombre || a.usuario} foto={a.foto_url} tam={58} />
+                        {marcado && (
+                          <span className="absolute -right-0.5 -bottom-0.5 grid place-items-center w-6 h-6 rounded-lg" style={{ background: 'var(--accent-bg)', color: 'var(--accent-fg)', boxShadow: '0 0 0 2px var(--surface)' }}>
+                            <Check size={15} strokeWidth={3} />
+                          </span>
+                        )}
+                      </span>
+                      <span className="block text-[13.5px] font-semibold truncate mt-1" style={{ color: marcado ? 'var(--text)' : 'var(--faint)' }}>
+                        {(a.nombre || a.usuario).split(' ')[0]}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+              <p className="text-[13.5px] mt-1" style={{ color: 'var(--faint)' }}>
+                Verán el grupo y podrán añadir sus gastos desde su móvil.
+              </p>
+            </>
+          )}
+        </section>
+
         <fieldset className="space-y-2">
           <legend className="text-[15px] font-semibold mb-2" style={{ color: 'var(--muted)' }}>
             Personas
           </legend>
           <div className="card divide-y" style={{ borderColor: 'var(--line)' }}>
             <div className="flex items-center gap-3 px-3.5 py-2.5" style={{ borderColor: 'var(--line)' }}>
-              <Avatar nombre={miNombre || 'Yo'} tam={32} />
+              <Avatar nombre={miNombre || 'Yo'} foto={yo.foto} tam={32} />
               <input className="flex-1 bg-transparent outline-none font-semibold min-w-0" value={miNombre} onChange={(e) => setMiNombre(e.target.value)} placeholder="Tu nombre" aria-label="Tu nombre" />
               <span className="text-[13.5px] font-semibold px-2 py-1 rounded-full" style={{ background: 'var(--surface-2)', color: 'var(--muted)' }}>
                 Tú
@@ -112,7 +188,7 @@ export function FormularioGrupo({ abierto, editar, onCerrar, onCreado }: { abier
             </div>
             {miembros.map((m, i) => (
               <div key={m.id ?? `n${i}`} className="flex items-center gap-3 px-3.5 py-2.5" style={{ borderColor: 'var(--line)' }}>
-                <Avatar nombre={m.name} tam={32} />
+                <Avatar nombre={m.name} foto={m.id && editar ? conocidos[editar.members.find((x) => x.id === m.id)?.userId ?? '']?.foto_url : undefined} tam={32} />
                 <input
                   className="flex-1 bg-transparent outline-none font-semibold min-w-0"
                   value={m.name}
