@@ -84,7 +84,7 @@ export function VistaPresupuestos({ mes }: { mes: Date }) {
       <section className="card p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[13px]" style={{ color: 'var(--muted)' }}>
+            <p className="text-[14.5px]" style={{ color: 'var(--muted)' }}>
               Presupuesto de {nombreMes(mes, false).toLowerCase()}
             </p>
             {global ? (
@@ -95,14 +95,14 @@ export function VistaPresupuestos({ mes }: { mes: Date }) {
               <p className="text-xl font-bold">Sin límite fijado</p>
             )}
           </div>
-          <Boton variante="secundario" className="min-h-10 text-sm" onClick={() => abrir()}>
+          <Boton variante="secundario" className="min-h-10 text-[15px]" onClick={() => abrir()}>
             {global ? 'Cambiar' : 'Fijar límite'}
           </Boton>
         </div>
         {global && (
           <>
             <Progreso valor={(totalGasto / global.limitAmount) * 100} color={colorEstado((totalGasto / global.limitAmount) * 100)} alto={10} />
-            <p className="text-sm font-semibold" style={{ color: totalGasto > global.limitAmount ? 'var(--out)' : 'var(--muted)' }}>
+            <p className="text-[15px] font-semibold" style={{ color: totalGasto > global.limitAmount ? 'var(--out)' : 'var(--muted)' }}>
               {totalGasto > global.limitAmount ? `Te has pasado ${dinero(totalGasto - global.limitAmount)}` : `Quedan ${dinero(global.limitAmount - totalGasto)} (${Math.round((totalGasto / global.limitAmount) * 100)} % usado)`}
             </p>
           </>
@@ -132,7 +132,7 @@ export function VistaPresupuestos({ mes }: { mes: Date }) {
                   setElegirCat(sinPresupuesto[0].id)
                   setEditando({ modo: 'nueva' })
                 }}
-                className="flex items-center gap-1 text-sm font-semibold min-h-9"
+                className="flex items-center gap-1 text-[15px] font-semibold min-h-9"
                 style={{ color: 'var(--in)' }}
               >
                 <Plus size={17} /> Añadir
@@ -166,7 +166,7 @@ export function VistaPresupuestos({ mes }: { mes: Date }) {
           </div>
         )}
         {global && sumaCategorias > global.limitAmount && (
-          <p className="text-sm mt-2 px-1" style={{ color: 'var(--warn)' }}>
+          <p className="text-[15px] mt-2 px-1" style={{ color: 'var(--warn)' }}>
             Los límites por categoría suman {dinero(sumaCategorias)}, más que tu presupuesto global.
           </p>
         )}

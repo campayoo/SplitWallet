@@ -51,7 +51,7 @@ export function SelectorDivisa({ divisa, tasa, onCambiar, importe }: Props) {
     <div className="space-y-2">
       <div className="flex items-center gap-2">
         <Globe size={18} style={{ color: 'var(--muted)' }} aria-hidden />
-        <label className="text-sm font-semibold flex-1" style={{ color: 'var(--muted)' }} htmlFor="divisa">
+        <label className="text-[15px] font-semibold flex-1" style={{ color: 'var(--muted)' }} htmlFor="divisa">
           Pagado en
         </label>
         <select
@@ -108,7 +108,7 @@ export function SelectorDivisa({ divisa, tasa, onCambiar, importe }: Props) {
               <RefreshCw size={16} className={estado === 'cargando' ? 'animate-spin' : ''} />
             </button>
           </div>
-          <p className="text-[12px]" style={{ color: estado === 'sin-conexion' ? 'var(--warn)' : 'var(--faint)' }}>
+          <p className="text-[13.5px]" style={{ color: estado === 'sin-conexion' ? 'var(--warn)' : 'var(--faint)' }}>
             {estado === 'cargando'
               ? 'Buscando el cambio de hoy…'
               : estado === 'sin-conexion'

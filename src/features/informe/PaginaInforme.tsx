@@ -72,7 +72,7 @@ export function PaginaInforme() {
           <button aria-label="Mes anterior" onClick={() => cambiarMes(-1)} className="grid place-items-center w-9 h-9 rounded-full">
             <ChevronLeft size={20} />
           </button>
-          <span className="text-sm font-bold min-w-[120px] text-center">{nombreMes(mes)}</span>
+          <span className="text-[15px] font-bold min-w-[120px] text-center">{nombreMes(mes)}</span>
           <button aria-label="Mes siguiente" onClick={() => cambiarMes(1)} className="grid place-items-center w-9 h-9 rounded-full">
             <ChevronRight size={20} />
           </button>
@@ -81,7 +81,7 @@ export function PaginaInforme() {
           <Download size={18} /> Guardar PDF
         </Boton>
       </div>
-      <p className="no-imprimir text-[13px] -mt-1" style={{ color: 'var(--muted)' }}>
+      <p className="no-imprimir text-[14.5px] -mt-1" style={{ color: 'var(--muted)' }}>
         En la ventana que se abre, elige <b>Guardar como PDF</b> como impresora.
       </p>
 
@@ -91,11 +91,11 @@ export function PaginaInforme() {
           <div className="flex items-center gap-3">
             <Logo tam={44} />
             <div>
-              <p className="text-[12px] text-[#5d6385]">SplitWallet{nombre ? `, informe de ${nombre}` : ''}</p>
+              <p className="text-[13.5px] text-[#5d6385]">SplitWallet{nombre ? `, informe de ${nombre}` : ''}</p>
               <h1 className="text-[20px] sm:text-[26px] font-extrabold leading-tight">Informe de {nombreMes(mes).toLowerCase()}</h1>
             </div>
           </div>
-          <p className="text-[11px] text-right text-[#5d6385]">
+          <p className="text-[12.5px] text-right text-[#5d6385]">
             Generado el
             <br />
             {new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}
@@ -109,7 +109,7 @@ export function PaginaInforme() {
           <Cifra titulo="Ahorro" valor={ahorro === null ? '—' : `${ahorro} %`} nota="de lo ingresado" />
         </section>
 
-        <p className="text-[13px] text-[#3a3f63] pb-4">
+        <p className="text-[14.5px] text-[#3a3f63] pb-4">
           {rAnterior.totalExpense === 0
             ? `En ${nombreMes(sumarMeses(mes, -1), false).toLowerCase()} no apuntaste gastos.`
             : comp.diferencia === 0
@@ -122,7 +122,7 @@ export function PaginaInforme() {
           <section>
             <h2 className="informe-h2">Gastos por categoría</h2>
             {stats.length === 0 ? (
-              <p className="text-[13px] text-[#5d6385]">Sin gastos este mes.</p>
+              <p className="text-[14.5px] text-[#5d6385]">Sin gastos este mes.</p>
             ) : (
               <table className="informe-tabla">
                 <tbody>
@@ -148,7 +148,7 @@ export function PaginaInforme() {
             <h2 className="informe-h2">Por semanas</h2>
             <div className="space-y-2">
               {semanas.map((s) => (
-                <div key={s.clave} className="grid grid-cols-[92px_1fr_70px] items-center gap-2 text-[12px]">
+                <div key={s.clave} className="grid grid-cols-[92px_1fr_70px] items-center gap-2 text-[13.5px]">
                   <span className="text-[#5d6385]">Del {s.etiqueta}</span>
                   <span className="h-2.5 rounded-full bg-[#e9ecf3] overflow-hidden">
                     <span className="block h-full rounded-full bg-[#f2545b]" style={{ width: `${(s.gastos / maxSemana) * 100}%` }} />
@@ -160,7 +160,7 @@ export function PaginaInforme() {
             {top.length > 0 && (
               <>
                 <h2 className="informe-h2 mt-5">Los 5 gastos más grandes</h2>
-                <ol className="space-y-1 text-[12.5px]">
+                <ol className="space-y-1 text-[14px]">
                   {top.map((t) => (
                     <li key={t.id} className="flex justify-between gap-3">
                       <span className="truncate">{t.note || nombreCat(t.categoryId)}</span>
@@ -238,7 +238,7 @@ export function PaginaInforme() {
 function Cifra({ titulo, valor, color = '#16193a', nota }: { titulo: string; valor: string; color?: string; nota?: string }) {
   return (
     <div className="rounded-xl p-3 bg-[#f2f4f8]">
-      <p className="text-[11px] text-[#5d6385]">{titulo}</p>
+      <p className="text-[12.5px] text-[#5d6385]">{titulo}</p>
       <p className="num text-[18px] font-extrabold" style={{ color }}>
         {valor}
       </p>

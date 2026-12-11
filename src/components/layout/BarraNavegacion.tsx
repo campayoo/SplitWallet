@@ -20,7 +20,7 @@ function Pestana({ ruta, icono: Icono, etiqueta }: (typeof PESTANAS)[number]) {
     <NavLink
       to={ruta}
       end={ruta === '/'}
-      className="flex-1 flex flex-col items-center justify-center gap-1 min-h-12 text-[11px] font-bold transition-colors"
+      className="flex-1 flex flex-col items-center justify-center gap-1 min-h-12 text-[14px] font-bold transition-colors"
       style={({ isActive }) => ({ color: isActive ? 'var(--text)' : 'var(--faint)' })}
     >
       {({ isActive }) => (
@@ -47,7 +47,7 @@ export function BarraNavegacion() {
 
 export function BarraLateral() {
   return (
-    <aside className="hidden md:flex flex-col w-60 lg:w-64 shrink-0 border-r px-4 py-7 gap-1" style={{ borderColor: 'var(--line)', background: 'var(--surface)' }}>
+    <aside className="hidden md:flex flex-col w-60 lg:w-64 shrink-0 border-r px-4 py-7 gap-1 sticky top-0 h-dvh overflow-y-auto" style={{ borderColor: 'var(--line)', background: 'var(--surface)' }}>
       <div className="flex items-center gap-2.5 px-3 mb-7">
         <Logo />
         <span className="font-display text-xl font-extrabold tracking-tight">SplitWallet</span>

@@ -69,9 +69,9 @@ export function useTituloCompacto(texto: string) {
     const el = ref.current
     if (!el) return
     const obs = new IntersectionObserver(([e]) => fijarTituloCompacto(texto, !e.isIntersecting), {
-      root: document.getElementById('contenido'),
+      root: null,
       threshold: 0,
-      rootMargin: '-8px 0px 0px 0px',
+      rootMargin: '-56px 0px 0px 0px',
     })
     obs.observe(el)
     return () => {

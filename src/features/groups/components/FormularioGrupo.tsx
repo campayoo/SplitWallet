@@ -99,14 +99,14 @@ export function FormularioGrupo({ abierto, editar, onCerrar, onCreado }: { abier
         </div>
 
         <fieldset className="space-y-2">
-          <legend className="text-sm font-semibold mb-2" style={{ color: 'var(--muted)' }}>
+          <legend className="text-[15px] font-semibold mb-2" style={{ color: 'var(--muted)' }}>
             Personas
           </legend>
           <div className="card divide-y" style={{ borderColor: 'var(--line)' }}>
             <div className="flex items-center gap-3 px-3.5 py-2.5" style={{ borderColor: 'var(--line)' }}>
               <Avatar nombre={miNombre || 'Yo'} tam={32} />
               <input className="flex-1 bg-transparent outline-none font-semibold min-w-0" value={miNombre} onChange={(e) => setMiNombre(e.target.value)} placeholder="Tu nombre" aria-label="Tu nombre" />
-              <span className="text-xs font-semibold px-2 py-1 rounded-full" style={{ background: 'var(--surface-2)', color: 'var(--muted)' }}>
+              <span className="text-[13.5px] font-semibold px-2 py-1 rounded-full" style={{ background: 'var(--surface-2)', color: 'var(--muted)' }}>
                 Tú
               </span>
             </div>
@@ -145,7 +145,7 @@ export function FormularioGrupo({ abierto, editar, onCerrar, onCreado }: { abier
             </div>
           </div>
           {editar && (
-            <p className="text-xs px-1" style={{ color: 'var(--faint)' }}>
+            <p className="text-[13.5px] px-1" style={{ color: 'var(--faint)' }}>
               Las personas que ya estaban no se pueden quitar para no descuadrar los saldos, pero sí cambiarles el nombre.
             </p>
           )}

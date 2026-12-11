@@ -219,14 +219,14 @@ export function PaginaAjustes() {
       <div className="flex flex-col items-center gap-2 pt-2 pb-4 text-center">
         <Logo tam={44} />
         <p className="font-display font-extrabold text-lg">SplitWallet 2.0</p>
-        <p className="text-sm" style={{ color: 'var(--muted)' }}>
+        <p className="text-[15px]" style={{ color: 'var(--muted)' }}>
           Hecho por Pablo Campayo Viñes · 2º DAM
         </p>
         <div className="flex gap-5">
-          <a href={URL_GUIA} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-sm font-semibold min-h-10" style={{ color: 'var(--in)' }}>
+          <a href={URL_GUIA} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-[15px] font-semibold min-h-10" style={{ color: 'var(--in)' }}>
             <BookOpen size={16} /> Guía de uso
           </a>
-          <a href="https://github.com/campayoo/SplitWallet" target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-sm font-semibold min-h-10" style={{ color: 'var(--in)' }}>
+          <a href="https://github.com/campayoo/SplitWallet" target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-[15px] font-semibold min-h-10" style={{ color: 'var(--in)' }}>
             <Code size={16} /> Código en GitHub
           </a>
         </div>
@@ -238,12 +238,12 @@ export function PaginaAjustes() {
 function Grupo({ titulo, pie, children }: { titulo: string; pie?: string; children: ReactNode }) {
   return (
     <section>
-      <h3 className="text-sm font-semibold px-4 mb-1.5" style={{ color: 'var(--muted)' }}>
+      <h3 className="text-[15px] font-semibold px-4 mb-1.5" style={{ color: 'var(--muted)' }}>
         {titulo}
       </h3>
       <div className="card divide-y overflow-hidden [&>*]:border-[var(--line)]">{children}</div>
       {pie && (
-        <p className="text-[13px] px-4 mt-1.5" style={{ color: 'var(--faint)' }}>
+        <p className="text-[14.5px] px-4 mt-1.5" style={{ color: 'var(--faint)' }}>
           {pie}
         </p>
       )}
@@ -258,7 +258,7 @@ function Fila({ titulo, detalle, icono, children }: { titulo: string; detalle?: 
       <span className="flex-1">
         <span className="block font-semibold">{titulo}</span>
         {detalle && (
-          <span className="block text-[13px]" style={{ color: 'var(--muted)' }}>
+          <span className="block text-[14.5px]" style={{ color: 'var(--muted)' }}>
             {detalle}
           </span>
         )}

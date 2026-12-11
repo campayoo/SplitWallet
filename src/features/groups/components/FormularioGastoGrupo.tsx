@@ -223,7 +223,7 @@ export function FormularioGastoGrupo({ abierto, grupoInicial, editar, onCerrar, 
                 key={g.id}
                 onClick={() => cambiarGrupo(g.id)}
                 aria-pressed={g.id === grupoId}
-                className="flex items-center gap-2 pl-2 pr-3.5 min-h-10 rounded-full whitespace-nowrap text-sm font-semibold"
+                className="flex items-center gap-2 pl-2 pr-3.5 min-h-10 rounded-full whitespace-nowrap text-[15px] font-semibold"
                 style={{
                   background: g.id === grupoId ? 'var(--accent-bg)' : 'var(--surface)',
                   color: g.id === grupoId ? 'var(--accent-fg)' : 'var(--text)',
@@ -297,7 +297,7 @@ export function FormularioGastoGrupo({ abierto, grupoInicial, editar, onCerrar, 
 
         {/* Quién pagó */}
         <fieldset>
-          <legend className="text-sm font-semibold mb-2" style={{ color: 'var(--muted)' }}>
+          <legend className="text-[15px] font-semibold mb-2" style={{ color: 'var(--muted)' }}>
             Pagó
           </legend>
           <div className="flex flex-wrap gap-2">
@@ -308,7 +308,7 @@ export function FormularioGastoGrupo({ abierto, grupoInicial, editar, onCerrar, 
                   key={m.id}
                   onClick={() => setPagador(m.id)}
                   aria-pressed={activo}
-                  className="flex items-center gap-2 pl-1.5 pr-3.5 min-h-10 rounded-full text-sm font-semibold"
+                  className="flex items-center gap-2 pl-1.5 pr-3.5 min-h-10 rounded-full text-[15px] font-semibold"
                   style={{
                     background: activo ? 'var(--accent-bg)' : 'var(--surface)',
                     color: activo ? 'var(--accent-fg)' : 'var(--text)',
@@ -325,7 +325,7 @@ export function FormularioGastoGrupo({ abierto, grupoInicial, editar, onCerrar, 
 
         {/* Reparto */}
         <fieldset className="space-y-3">
-          <legend className="text-sm font-semibold mb-2" style={{ color: 'var(--muted)' }}>
+          <legend className="text-[15px] font-semibold mb-2" style={{ color: 'var(--muted)' }}>
             Cómo se reparte
           </legend>
           <Segmentado
@@ -348,7 +348,7 @@ export function FormularioGastoGrupo({ abierto, grupoInicial, editar, onCerrar, 
                   <span className="flex-1 min-w-0 font-semibold truncate">{nombre}</span>
                   {modo === 'igual' && (
                     <>
-                      <span className="num text-sm" style={{ color: 'var(--muted)' }}>
+                      <span className="num text-[15px]" style={{ color: 'var(--muted)' }}>
                         {incluidos.has(m.id) && total > 0 ? (divisa === moneda ? dinero(parte) : enDivisa(parte, divisa)) : ''}
                       </span>
                       <button
@@ -384,7 +384,7 @@ export function FormularioGastoGrupo({ abierto, grupoInicial, editar, onCerrar, 
                   )}
                   {modo === 'partes' && (
                     <div className="flex items-center gap-2">
-                      <span className="num text-sm w-16 text-right" style={{ color: 'var(--muted)' }}>
+                      <span className="num text-[15px] w-16 text-right" style={{ color: 'var(--muted)' }}>
                         {total > 0 && parte > 0 ? (divisa === moneda ? dinero(parte) : enDivisa(parte, divisa)) : ''}
                       </span>
                       <button aria-label={`Menos partes para ${m.name}`} onClick={() => setPartes({ ...partes, [m.id]: Math.max(0, (partes[m.id] ?? 1) - 1) })} className="grid place-items-center w-8 h-8 rounded-full" style={{ background: 'var(--surface-2)' }}>
@@ -401,7 +401,7 @@ export function FormularioGastoGrupo({ abierto, grupoInicial, editar, onCerrar, 
             })}
           </div>
           {modo === 'importes' && total > 0 && (
-            <p className="text-sm font-semibold text-right" style={{ color: Math.abs(falta) < 0.01 ? 'var(--in)' : 'var(--warn)' }}>
+            <p className="text-[15px] font-semibold text-right" style={{ color: Math.abs(falta) < 0.01 ? 'var(--in)' : 'var(--warn)' }}>
               {Math.abs(falta) < 0.01 ? 'Reparto completo' : falta > 0 ? `Faltan ${dinero(falta)}` : `Sobran ${dinero(-falta)}`}
             </p>
           )}
@@ -419,7 +419,7 @@ export function FormularioGastoGrupo({ abierto, grupoInicial, editar, onCerrar, 
         <FotoTicket actual={fotoActual} estado={foto} onCambiar={setFoto} />
 
         {error && (
-          <p role="alert" className="text-sm font-semibold" style={{ color: 'var(--out)' }}>
+          <p role="alert" className="text-[15px] font-semibold" style={{ color: 'var(--out)' }}>
             {error}
           </p>
         )}

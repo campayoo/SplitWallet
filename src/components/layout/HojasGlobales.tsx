@@ -70,7 +70,7 @@ function OpcionMenu({ icono, color, titulo, texto, onClick }: { icono: React.Rea
       </span>
       <span className="flex-1">
         <span className="block font-bold text-[16px]">{titulo}</span>
-        <span className="block text-sm" style={{ color: 'var(--muted)' }}>
+        <span className="block text-[15px]" style={{ color: 'var(--muted)' }}>
           {texto}
         </span>
       </span>

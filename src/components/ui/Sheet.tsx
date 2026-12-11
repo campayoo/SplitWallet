@@ -25,7 +25,13 @@ export function Sheet({ abierto, onCerrar, titulo, children, pie, ancho = 'norma
     const alPulsar = (e: KeyboardEvent) => e.key === 'Escape' && onCerrar()
     document.addEventListener('keydown', alPulsar)
     panel.current?.focus()
-    return () => document.removeEventListener('keydown', alPulsar)
+    // con la hoja abierta, la página de detrás no se mueve
+    const antes = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', alPulsar)
+      document.body.style.overflow = antes
+    }
   }, [abierto, onCerrar])
 
   if (!abierto) return null

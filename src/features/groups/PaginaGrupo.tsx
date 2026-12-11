@@ -11,7 +11,7 @@ import { ChevronLeft, Plus, Share2, Pencil, Archive, Trash2, Download, Receipt, 
 import { db } from '../../db'
 import { Boton, Importe, Segmentado, Vacio, Avatar, TituloSeccion } from '../../components/ui'
 import { Hero, Hoja, CifraGrande, degradadoGrupo } from '../../components/ui/Hero'
-import { useContador } from '../../lib/efectos'
+import { useContador, useTituloCompacto } from '../../lib/efectos'
 import { avisar, confirmar } from '../../components/ui/feedback'
 import { abrirHoja } from '../../lib/acciones'
 import { dinero } from '../../lib/dinero'
@@ -42,6 +42,7 @@ export function PaginaGrupo() {
   }, [ordenados])
 
   const cifra = useContador(Math.abs(grupo ? (saldos.get(grupo.meId) ?? 0) : 0))
+  const refTitulo = useTituloCompacto(grupo?.name ?? '')
 
   if (grupo === undefined) return null
   if (grupo === null || !grupo) {
@@ -122,27 +123,27 @@ export function PaginaGrupo() {
               </button>
             </div>
           </div>
-          <h1 className="text-[28px] font-extrabold tracking-tight leading-tight mt-4 truncate">{grupo.name}</h1>
+          <h1 ref={refTitulo} className="text-[28px] font-extrabold tracking-tight leading-tight mt-4 truncate">{grupo.name}</h1>
           <div className="flex items-center gap-2 mt-2">
             <div className="flex -space-x-2">
               {grupo.members.slice(0, 6).map((m) => (
                 <Avatar key={m.id} nombre={m.name} tam={28} borde="rgba(255,255,255,.9)" />
               ))}
             </div>
-            <span className="text-[13px] font-semibold text-white/85">{grupo.members.length} personas</span>
+            <span className="text-[14.5px] font-semibold text-[color:var(--h-muted)]">{grupo.members.length} personas</span>
           </div>
-          <p className="text-[14px] font-semibold text-white/85 mt-6">{Math.abs(miSaldo) < 0.01 ? 'Estás en paz' : miSaldo > 0 ? 'Te deben' : 'Debes'}</p>
+          <p className="text-[15px] font-semibold text-[color:var(--h-muted)] mt-6">{Math.abs(miSaldo) < 0.01 ? 'Estás en paz' : miSaldo > 0 ? 'Te deben' : 'Debes'}</p>
           <div className="mt-1">
             <CifraGrande valor={cifra} tam={52} />
           </div>
-          <p className="text-[13px] font-semibold text-white/85 mt-2">
+          <p className="text-[14.5px] font-semibold text-[color:var(--h-muted)] mt-2">
             Gasto del grupo {ocultarImportes ? '•••' : dinero(total)} · Te ha costado {ocultarImportes ? '•••' : dinero(miGasto)}
           </p>
           <div className="flex gap-2 mt-5">
             <button
               onClick={() => abrirHoja({ tipo: 'gastoGrupo', grupoId: grupo.id })}
               disabled={grupo.archived}
-              className="flex items-center gap-1.5 px-4 min-h-11 rounded-full bg-white text-[#0b1026] font-extrabold text-[15px] disabled:opacity-50 transition active:scale-95"
+              className="flex items-center gap-1.5 px-4 min-h-11 rounded-full bg-[var(--h-btn-bg)] text-[color:var(--h-btn-fg)] font-extrabold text-[15px] disabled:opacity-50 transition active:scale-95"
             >
               <Plus size={18} strokeWidth={2.6} /> Añadir gasto
             </button>
@@ -173,7 +174,7 @@ export function PaginaGrupo() {
           <div className="space-y-4">
             {porDia.map(([fecha, lista]) => (
               <section key={fecha}>
-                <h4 className="px-2 mb-1.5 text-[13px] font-semibold capitalize" style={{ color: 'var(--muted)' }}>
+                <h4 className="px-2 mb-1.5 text-[14.5px] font-semibold capitalize" style={{ color: 'var(--muted)' }}>
                   {fechaRelativa(fecha)}
                 </h4>
                 <div className="card p-1.5">
@@ -244,13 +245,13 @@ export function PaginaGrupo() {
                         </p>
                         <Importe valor={p.amount} className="font-extrabold text-lg" />
                       </div>
-                      <Boton variante="secundario" className="min-h-10 text-sm px-3" onClick={() => saldar(p)} disabled={grupo.archived}>
+                      <Boton variante="secundario" className="min-h-10 text-[15px] px-3" onClick={() => saldar(p)} disabled={grupo.archived}>
                         Saldar
                       </Boton>
                     </div>
                   )
                 })}
-                <p className="text-[13px] px-1" style={{ color: 'var(--faint)' }}>
+                <p className="text-[14.5px] px-1" style={{ color: 'var(--faint)' }}>
                   Es el mínimo de pagos posible. Cuando alguien haga el Bizum, pulsa «Saldar».
                 </p>
               </div>
@@ -261,12 +262,12 @@ export function PaginaGrupo() {
 
       {/* Acciones del grupo */}
       <div className="grid grid-cols-3 gap-2 pt-2">
-        <Boton variante="secundario" className="text-sm flex-col !gap-1 py-3 min-h-16" onClick={exportar}>
+        <Boton variante="secundario" className="text-[15px] flex-col !gap-1 py-3 min-h-16" onClick={exportar}>
           <Download size={19} /> Exportar
         </Boton>
         <Boton
           variante="secundario"
-          className="text-sm flex-col !gap-1 py-3 min-h-16"
+          className="text-[15px] flex-col !gap-1 py-3 min-h-16"
           onClick={async () => {
             await actualizarGrupo(grupo.id, { archived: !grupo.archived })
             avisar(grupo.archived ? 'Grupo recuperado' : 'Grupo archivado')
@@ -274,7 +275,7 @@ export function PaginaGrupo() {
         >
           {grupo.archived ? <ArchiveRestore size={19} /> : <Archive size={19} />} {grupo.archived ? 'Recuperar' : 'Archivar'}
         </Boton>
-        <Boton variante="peligro" className="text-sm flex-col !gap-1 py-3 min-h-16" onClick={borrar}>
+        <Boton variante="peligro" className="text-[15px] flex-col !gap-1 py-3 min-h-16" onClick={borrar}>
           <Trash2 size={19} /> Borrar
         </Boton>
       </div>
@@ -295,10 +296,10 @@ function FilaGasto({ gasto: g, meId, nombres, onClick }: { gasto: GroupExpense; 
     return (
       <button onClick={onClick} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left active:bg-[var(--surface-2)]">
         <span className="grid place-items-center w-10 h-10 text-xl shrink-0">🤝</span>
-        <span className="flex-1 min-w-0 text-[14px]" style={{ color: 'var(--muted)' }}>
+        <span className="flex-1 min-w-0 text-[15px]" style={{ color: 'var(--muted)' }}>
           {nombres.get(g.paidBy)} {g.paidBy === meId ? 'pagaste' : 'pagó'} a {nombres.get(g.shares[0]?.memberId) === 'Tú' ? 'ti' : nombres.get(g.shares[0]?.memberId)}
         </span>
-        <Importe valor={g.amount} className="font-semibold text-[14px]" />
+        <Importe valor={g.amount} className="font-semibold text-[15px]" />
       </button>
     )
   }
@@ -310,13 +311,13 @@ function FilaGasto({ gasto: g, meId, nombres, onClick }: { gasto: GroupExpense; 
       </span>
       <span className="flex-1 min-w-0">
         <span className="block font-semibold text-[15px] truncate">{g.description}</span>
-        <span className="block text-[13px] truncate" style={{ color: 'var(--muted)' }}>
+        <span className="block text-[14.5px] truncate" style={{ color: 'var(--muted)' }}>
           {pagueYo ? 'Pagaste' : `Pagó ${nombres.get(g.paidBy)}`} {g.original ? enDivisa(g.original.amount, g.original.currency) : <Importe valor={g.amount} />}
           {g.hasReceipt && <Paperclip size={12} className="inline ml-1 -mt-0.5" aria-label="Con foto del ticket" />}
         </span>
       </span>
       <span className="text-right shrink-0">
-        <span className="block text-[12px]" style={{ color: 'var(--muted)' }}>
+        <span className="block text-[13.5px]" style={{ color: 'var(--muted)' }}>
           {Math.abs(efecto) < 0.01 ? (miParte > 0 ? 'Tu parte' : 'No participas') : efecto > 0 ? 'Te deben' : 'Debes'}
         </span>
         {(Math.abs(efecto) >= 0.01 || miParte > 0) && <Importe valor={Math.abs(efecto) >= 0.01 ? Math.abs(efecto) : miParte} tono={efecto > 0.009 ? 'in' : efecto < -0.009 ? 'out' : undefined} className="font-bold" />}

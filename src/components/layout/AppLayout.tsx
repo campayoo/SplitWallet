@@ -1,21 +1,23 @@
 /**
  * AppLayout — estructura de la app
- * - Móvil: contenido a pantalla completa + barra inferior con botón "+" central
+ * - Móvil: la página entera hace scroll (como una app nativa) + barra inferior
  * - Escritorio (md+): barra lateral fija a la izquierda
  * - Al hacer scroll, el título grande se convierte en una barra compacta (estilo iOS)
  */
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 import { BarraNavegacion, BarraLateral } from './BarraNavegacion'
 import { useTituloCompacto, useTituloCompactoEstado } from '../../lib/efectos'
 
 export function AppLayout({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
+  // la página entera hace scroll: al cambiar de pantalla se vuelve arriba
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }) }, [pathname])
   return (
-    <div className="h-full flex">
+    <div className="min-h-dvh flex">
       <BarraLateral />
       <BarraCompacta />
-      <main key={pathname} id="contenido" className="flex-1 scroll-area pb-[calc(100px+env(safe-area-inset-bottom))] md:pb-10">
+      <main key={pathname} id="contenido" className="flex-1 min-w-0 pb-[calc(110px+env(safe-area-inset-bottom))] md:pb-10">
         <div className="max-w-3xl xl:max-w-5xl mx-auto w-full px-4 sm:px-6 md:px-10 anim-pagina">{children}</div>
       </main>
       <BarraNavegacion />
@@ -48,7 +50,7 @@ export function CabeceraPagina({ titulo, subtitulo, accion }: { titulo: string; 
     <header className="flex items-end justify-between gap-3 pt-[calc(env(safe-area-inset-top)+20px)] md:pt-10 pb-4">
       <div className="min-w-0">
         {subtitulo && (
-          <p className="text-sm font-medium mb-0.5" style={{ color: 'var(--muted)' }}>
+          <p className="text-[15px] font-medium mb-0.5" style={{ color: 'var(--muted)' }}>
             {subtitulo}
           </p>
         )}

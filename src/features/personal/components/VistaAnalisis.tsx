@@ -59,24 +59,24 @@ export function VistaAnalisis({ mes }: { mes: Date }) {
       {/* Cifras clave */}
       <div className="grid grid-cols-2 gap-3">
         <div className="card p-4">
-          <p className="text-[13px]" style={{ color: 'var(--muted)' }}>
+          <p className="text-[14.5px]" style={{ color: 'var(--muted)' }}>
             Gastado este mes
           </p>
           <Importe valor={totalGastos} className="text-2xl font-extrabold" />
           {comp.diferencia !== 0 && (
-            <p className="mt-1 flex items-center gap-1 text-[13px] font-semibold" style={{ color: comp.haAumentado ? 'var(--out)' : 'var(--in)' }}>
+            <p className="mt-1 flex items-center gap-1 text-[14.5px] font-semibold" style={{ color: comp.haAumentado ? 'var(--out)' : 'var(--in)' }}>
               {comp.haAumentado ? <TrendingUp size={15} /> : <TrendingDown size={15} />}
               {comp.porcentajeVariacion.toLocaleString('es-ES')} % {comp.haAumentado ? 'más' : 'menos'} que el mes anterior
             </p>
           )}
         </div>
         <div className="card p-4">
-          <p className="text-[13px]" style={{ color: 'var(--muted)' }}>
+          <p className="text-[14.5px]" style={{ color: 'var(--muted)' }}>
             Al día, sin gastos fijos
           </p>
           <Importe valor={mediaDiaria} className="text-2xl font-extrabold" />
           {prevision !== null && totalGastos > 0 && (
-            <p className="mt-1 text-[13px]" style={{ color: 'var(--muted)' }}>
+            <p className="mt-1 text-[14.5px]" style={{ color: 'var(--muted)' }}>
               A este ritmo acabarás en {dinero(prevision, { decimales: 0 })}
             </p>
           )}
@@ -91,7 +91,7 @@ export function VistaAnalisis({ mes }: { mes: Date }) {
         </span>
         <span className="flex-1">
           <span className="block font-bold">Informe del mes en PDF</span>
-          <span className="block text-sm" style={{ color: 'var(--muted)' }}>
+          <span className="block text-[15px]" style={{ color: 'var(--muted)' }}>
             Resumen, categorías y todos los movimientos, listo para guardar o imprimir
           </span>
         </span>
@@ -118,7 +118,7 @@ export function VistaAnalisis({ mes }: { mes: Date }) {
               </ResponsiveContainer>
               <div className="absolute inset-0 grid place-items-center pointer-events-none text-center">
                 <div>
-                  <p className="text-[12px]" style={{ color: 'var(--muted)' }}>
+                  <p className="text-[13.5px]" style={{ color: 'var(--muted)' }}>
                     Total
                   </p>
                   <Importe valor={totalGastos} className="text-lg font-extrabold" />
@@ -134,7 +134,7 @@ export function VistaAnalisis({ mes }: { mes: Date }) {
                       <span className="font-semibold truncate">{s.categoryName}</span>
                       <span className="shrink-0">
                         <Importe valor={s.total} className="font-bold" />
-                        <span className="num text-[13px] ml-1.5" style={{ color: 'var(--faint)' }}>
+                        <span className="num text-[14.5px] ml-1.5" style={{ color: 'var(--faint)' }}>
                           {Math.round(s.percentage)}%
                         </span>
                       </span>
@@ -155,7 +155,7 @@ export function VistaAnalisis({ mes }: { mes: Date }) {
             <h4 className="font-bold">Cómo pagas</h4>
             {porMetodo.map(([m, v]) => (
               <div key={m} className="space-y-1">
-                <div className="flex justify-between text-sm">
+                <div className="flex justify-between text-[15px]">
                   <span>{NOMBRES_PAGO[m]}</span>
                   <Importe valor={v} className="font-semibold" />
                 </div>
@@ -167,7 +167,7 @@ export function VistaAnalisis({ mes }: { mes: Date }) {
             <div className="card p-4 space-y-1">
               <h4 className="font-bold">Mayor gasto del mes</h4>
               <Importe valor={mayorGasto.amount} className="text-2xl font-extrabold block" />
-              <p className="text-sm" style={{ color: 'var(--muted)' }}>
+              <p className="text-[15px]" style={{ color: 'var(--muted)' }}>
                 {mayorGasto.note || categorias.find((c) => c.id === mayorGasto.categoryId)?.name}
               </p>
             </div>

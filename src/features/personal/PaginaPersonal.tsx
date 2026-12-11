@@ -12,7 +12,7 @@ import { db } from '../../db'
 import { Hero, Hoja, CifraGrande, PastillaHero } from '../../components/ui/Hero'
 import { useAjustes } from '../../lib/ajustes'
 import { dinero } from '../../lib/dinero'
-import { useContador } from '../../lib/efectos'
+import { useContador, useTituloCompacto } from '../../lib/efectos'
 import { abrirHoja } from '../../lib/acciones'
 import { calcularResumen } from './services/transactionService'
 import { claveMes, nombreMes, sumarMeses } from '../../lib/fechas'
@@ -35,6 +35,7 @@ const VISTAS = [
 type Vista = (typeof VISTAS)[number]['id']
 
 export function PaginaPersonal() {
+  const refTitulo = useTituloCompacto('Personal')
   const [params, setParams] = useSearchParams()
   const vista = (VISTAS.find((v) => v.id === params.get('vista'))?.id ?? 'movimientos') as Vista
 
@@ -64,12 +65,12 @@ export function PaginaPersonal() {
     <div>
       <Hero luces={['#2EE6A6', '#7C5CFF', '#F2545B']}>
         <div className="flex items-center justify-between gap-3 px-4 md:px-6">
-          <h1 className="text-[26px] font-extrabold tracking-tight">Personal</h1>
-          <div className="flex items-center gap-1 rounded-full p-1" style={{ background: 'rgba(255,255,255,.14)' }}>
+          <h1 ref={refTitulo} className="text-[26px] font-extrabold tracking-tight">Personal</h1>
+          <div className="flex items-center gap-1 rounded-full p-1" style={{ background: 'var(--h-chip)' }}>
             <button aria-label="Mes anterior" onClick={() => cambiar({ mes: claveMes(sumarMeses(mes, -1)) })} className="grid place-items-center w-9 h-9 rounded-full">
               <ChevronLeft size={20} />
             </button>
-            <button onClick={() => cambiar({ mes: claveMes(new Date()) })} className="text-sm font-bold min-w-[92px] text-center" title="Volver al mes actual">
+            <button onClick={() => cambiar({ mes: claveMes(new Date()) })} className="text-[15px] font-bold min-w-[92px] text-center" title="Volver al mes actual">
               {nombreMes(mes, !esMesActual && mes.getFullYear() !== new Date().getFullYear())}
             </button>
             <button aria-label="Mes siguiente" onClick={() => cambiar({ mes: claveMes(sumarMeses(mes, 1)) })} className="grid place-items-center w-9 h-9 rounded-full">
@@ -78,7 +79,7 @@ export function PaginaPersonal() {
           </div>
         </div>
         <div className="text-center mt-6 px-4">
-          <p className="text-[14px] font-semibold text-white/80">Gastado en {nombreMes(mes, false).toLowerCase()}</p>
+          <p className="text-[15px] font-semibold text-[color:var(--h-muted)]">Gastado en {nombreMes(mes, false).toLowerCase()}</p>
           <div className="mt-2 mb-3.5">
             <CifraGrande valor={cifra} tam={50} />
           </div>
@@ -100,7 +101,7 @@ export function PaginaPersonal() {
                 key={v.id}
                 onClick={() => cambiar({ vista: v.id })}
                 aria-current={activa ? 'page' : undefined}
-                className="px-4 min-h-10 rounded-full text-sm font-bold whitespace-nowrap transition"
+                className="px-4 min-h-10 rounded-full text-[15px] font-bold whitespace-nowrap transition"
                 style={{ background: activa ? 'var(--accent-bg)' : 'var(--surface)', color: activa ? 'var(--accent-fg)' : 'var(--muted)' }}
               >
                 {v.texto}

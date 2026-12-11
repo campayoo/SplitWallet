@@ -103,7 +103,7 @@ export function GestorCategorias({ abierto, onCerrar }: { abierto: boolean; onCe
         </div>
       ) : (
         <div className="space-y-5">
-          <button onClick={() => setEdicion(null)} className="flex items-center gap-1 text-sm font-semibold -mt-1" style={{ color: 'var(--muted)' }}>
+          <button onClick={() => setEdicion(null)} className="flex items-center gap-1 text-[15px] font-semibold -mt-1" style={{ color: 'var(--muted)' }}>
             <ChevronLeft size={18} /> Volver a la lista
           </button>
           <div className="flex items-center gap-3">
@@ -115,7 +115,7 @@ export function GestorCategorias({ abierto, onCerrar }: { abierto: boolean; onCe
             </div>
           </div>
           <fieldset>
-            <legend className="text-sm font-semibold mb-2" style={{ color: 'var(--muted)' }}>
+            <legend className="text-[15px] font-semibold mb-2" style={{ color: 'var(--muted)' }}>
               Color
             </legend>
             <div className="flex flex-wrap gap-2">
@@ -132,7 +132,7 @@ export function GestorCategorias({ abierto, onCerrar }: { abierto: boolean; onCe
             </div>
           </fieldset>
           <fieldset>
-            <legend className="text-sm font-semibold mb-2" style={{ color: 'var(--muted)' }}>
+            <legend className="text-[15px] font-semibold mb-2" style={{ color: 'var(--muted)' }}>
               Icono
             </legend>
             <div className="grid grid-cols-7 gap-1.5">

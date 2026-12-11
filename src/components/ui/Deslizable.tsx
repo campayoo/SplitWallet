@@ -49,7 +49,7 @@ export function Deslizable({ children, onEliminar, etiqueta = 'Eliminar' }: { ch
         }}
         tabIndex={x === 0 ? -1 : 0}
         aria-hidden={x === 0}
-        className="absolute inset-y-0 right-0 flex flex-col items-center justify-center gap-1 text-white text-[12px] font-semibold"
+        className="absolute inset-y-0 right-0 flex flex-col items-center justify-center gap-1 text-white text-[13.5px] font-semibold"
         style={{ width: ANCHO, background: 'var(--out)' }}
       >
         <Trash2 size={20} />

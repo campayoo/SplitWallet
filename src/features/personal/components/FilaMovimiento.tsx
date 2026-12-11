@@ -39,14 +39,14 @@ export function FilaMovimiento({
           {t.groupExpenseId && <Users size={13} className="shrink-0" style={{ color: 'var(--faint)' }} aria-label="De un grupo" />}
           {t.hasReceipt && <Paperclip size={13} className="shrink-0" style={{ color: 'var(--faint)' }} aria-label="Con foto del ticket" />}
         </span>
-        <span className="block text-[13px] truncate" style={{ color: 'var(--muted)' }}>
+        <span className="block text-[14.5px] truncate" style={{ color: 'var(--muted)' }}>
           {detalle}
         </span>
       </span>
       <span className="text-right shrink-0">
         <Importe valor={ingreso ? t.amount : -t.amount} tono={ingreso ? 'in' : undefined} signo className="font-bold text-[15px] block" />
         {t.original && (
-          <span className="num block text-[12px]" style={{ color: 'var(--faint)' }}>
+          <span className="num block text-[13.5px]" style={{ color: 'var(--faint)' }}>
             {enDivisa(t.original.amount, t.original.currency)}
           </span>
         )}

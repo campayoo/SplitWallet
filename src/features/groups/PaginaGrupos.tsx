@@ -7,13 +7,14 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Plus, Users, Archive } from 'lucide-react'
 import { db } from '../../db'
 import { Hero, Hoja, CifraGrande, PastillaHero, degradadoGrupo } from '../../components/ui/Hero'
-import { useContador } from '../../lib/efectos'
+import { useContador, useTituloCompacto } from '../../lib/efectos'
 import { Boton, Importe, Vacio, Avatar, TituloSeccion } from '../../components/ui'
 import { redondear } from '../../lib/dinero'
 import { calcularSaldos, totalGastado } from './services/groupService'
 import { FormularioGrupo } from './components/FormularioGrupo'
 
 export function PaginaGrupos() {
+  const refTitulo = useTituloCompacto('Grupos')
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const [crear, setCrear] = useState(false)
@@ -46,15 +47,15 @@ export function PaginaGrupos() {
     <div>
       <Hero luces={['#2EE6A6', '#0EA5E9', '#7C5CFF']}>
         <div className="flex items-center justify-between gap-3 px-4 md:px-6">
-          <h1 className="text-[26px] font-extrabold tracking-tight">Grupos</h1>
+          <h1 ref={refTitulo} className="text-[26px] font-extrabold tracking-tight">Grupos</h1>
           <PastillaHero onClick={() => setCrear(true)}>
             <Plus size={16} /> Nuevo grupo
           </PastillaHero>
         </div>
         <div className="text-center mt-7 px-4">
-          <p className="text-[14px] font-semibold text-white/80">{activos.length === 0 ? 'Viajes, piso, cenas…' : Math.abs(neto) < 0.01 ? 'Estás en paz con todos' : neto > 0 ? 'En total te deben' : 'En total debes'}</p>
+          <p className="text-[15px] font-semibold text-[color:var(--h-muted)]">{activos.length === 0 ? 'Viajes, piso, cenas…' : Math.abs(neto) < 0.01 ? 'Estás en paz con todos' : neto > 0 ? 'En total te deben' : 'En total debes'}</p>
           <div className="mt-2 mb-3.5">
-            <CifraGrande valor={cifra} tam={50} style={{ color: neto < -0.009 ? '#ff9a9e' : '#fff' }} />
+            <CifraGrande valor={cifra} tam={50} style={{ color: neto < -0.009 ? 'var(--h-out)' : 'var(--h-fg)' }} />
           </div>
           <PastillaHero>
             {activos.length} {activos.length === 1 ? 'grupo activo' : 'grupos activos'}
@@ -85,7 +86,7 @@ export function PaginaGrupos() {
                   </span>
                   <span className="flex-1 min-w-0">
                     <span className="block font-bold text-[17px] truncate">{g.name}</span>
-                    <span className="block text-[13px]" style={{ color: 'var(--muted)' }}>
+                    <span className="block text-[14.5px]" style={{ color: 'var(--muted)' }}>
                       {n} {n === 1 ? 'gasto' : 'gastos'}, <Importe valor={total} /> en total
                     </span>
                   </span>
@@ -96,13 +97,13 @@ export function PaginaGrupos() {
                       <Avatar key={m.id} nombre={m.name} tam={30} borde="var(--surface)" />
                     ))}
                     {g.members.length > 5 && (
-                      <span className="grid place-items-center w-[30px] h-[30px] rounded-full text-xs font-bold" style={{ background: 'var(--surface-2)', boxShadow: '0 0 0 2px var(--surface)' }}>
+                      <span className="grid place-items-center w-[30px] h-[30px] rounded-full text-[13.5px] font-bold" style={{ background: 'var(--surface-2)', boxShadow: '0 0 0 2px var(--surface)' }}>
                         +{g.members.length - 5}
                       </span>
                     )}
                   </div>
                   <span className="text-right">
-                    <span className="block text-[12px]" style={{ color: 'var(--muted)' }}>
+                    <span className="block text-[13.5px]" style={{ color: 'var(--muted)' }}>
                       {Math.abs(saldo) < 0.01 ? 'En paz' : saldo > 0 ? 'Te deben' : 'Debes'}
                     </span>
                     {Math.abs(saldo) >= 0.01 && <Importe valor={Math.abs(saldo)} tono={saldo > 0 ? 'in' : 'out'} className="font-extrabold text-lg" />}
@@ -119,7 +120,7 @@ export function PaginaGrupos() {
         <section>
           <TituloSeccion
             accion={
-              <button onClick={() => setVerArchivados(!verArchivados)} className="text-sm font-semibold min-h-9" style={{ color: 'var(--in)' }}>
+              <button onClick={() => setVerArchivados(!verArchivados)} className="text-[15px] font-semibold min-h-9" style={{ color: 'var(--in)' }}>
                 {verArchivados ? 'Ocultar' : `Mostrar (${archivados.length})`}
               </button>
             }

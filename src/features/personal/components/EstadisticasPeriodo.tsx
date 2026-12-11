@@ -69,12 +69,12 @@ export function EstadisticasPeriodo({ mes }: { mes: Date }) {
 
         <div className="grid grid-cols-3 gap-2">
           <div className="card p-3">
-            <p className="text-[12px]" style={{ color: 'var(--muted)' }}>
+            <p className="text-[13.5px]" style={{ color: 'var(--muted)' }}>
               {periodo === 'dia' || !esMesActual ? 'Último' : t.actual}
             </p>
             <Importe valor={r.actual} className="text-[17px] font-extrabold" />
             {r.variacion !== null && (
-              <p className="flex items-center gap-1 text-[12px] font-semibold mt-0.5" style={{ color: r.variacion > 0 ? 'var(--out)' : 'var(--in)' }}>
+              <p className="flex items-center gap-1 text-[13.5px] font-semibold mt-0.5" style={{ color: r.variacion > 0 ? 'var(--out)' : 'var(--in)' }}>
                 {r.variacion > 0 ? <TrendingUp size={13} /> : <TrendingDown size={13} />}
                 {r.variacion > 0 ? '+' : ''}
                 {r.variacion} % vs {t.anterior}
@@ -82,18 +82,18 @@ export function EstadisticasPeriodo({ mes }: { mes: Date }) {
             )}
           </div>
           <div className="card p-3">
-            <p className="text-[12px]" style={{ color: 'var(--muted)' }}>
+            <p className="text-[13.5px]" style={{ color: 'var(--muted)' }}>
               {t.media}
             </p>
             <Importe valor={r.media} className="text-[17px] font-extrabold" />
           </div>
           <div className="card p-3">
-            <p className="text-[12px]" style={{ color: 'var(--muted)' }}>
+            <p className="text-[13.5px]" style={{ color: 'var(--muted)' }}>
               Máximo
             </p>
             <Importe valor={r.max?.gastos ?? 0} className="text-[17px] font-extrabold" />
             {r.max && r.max.gastos > 0 && (
-              <p className="text-[12px] truncate capitalize" style={{ color: 'var(--muted)' }}>
+              <p className="text-[13.5px] truncate capitalize" style={{ color: 'var(--muted)' }}>
                 {periodo === 'dia' ? `Día ${r.max.etiqueta}` : r.max.etiqueta}
               </p>
             )}
@@ -127,13 +127,13 @@ export function EstadisticasPeriodo({ mes }: { mes: Date }) {
         <TituloSeccion>Qué días gastas más</TituloSeccion>
         <div className="card p-4 space-y-2.5">
           {DIAS_SEMANA.map((d, i) => (
-            <div key={d} className="grid grid-cols-[86px_1fr_70px] items-center gap-3 text-sm">
+            <div key={d} className="grid grid-cols-[86px_1fr_70px] items-center gap-3 text-[15px]">
               <span className={i === diaTop && semana[i] > 0 ? 'font-bold' : ''}>{d}</span>
               <Progreso valor={(semana[i] / maxSemana) * 100} color={i === diaTop ? 'var(--out)' : 'var(--muted)'} alto={8} />
               <Importe valor={semana[i]} className="text-right font-semibold" />
             </div>
           ))}
-          <p className="text-[13px] pt-1" style={{ color: 'var(--muted)' }}>
+          <p className="text-[14.5px] pt-1" style={{ color: 'var(--muted)' }}>
             Gasto medio de cada día de la semana en los últimos 90 días.
             {semana[diaTop] > 0 && ` Los ${DIAS_SEMANA[diaTop].toLowerCase()} son tu día más caro.`}
           </p>

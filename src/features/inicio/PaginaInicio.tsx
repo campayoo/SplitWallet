@@ -25,7 +25,7 @@ import { useContador } from '../../lib/efectos'
 import { RitmoGasto } from './RitmoGasto'
 import type { Category, Transaction } from '../../types'
 
-const BOTON_HERO = { background: 'rgba(255,255,255,.14)' }
+const BOTON_HERO = { background: 'var(--h-chip)', color: 'var(--h-fg)' }
 
 export function PaginaInicio() {
   const navigate = useNavigate()
@@ -90,10 +90,10 @@ export function PaginaInicio() {
       <Hero>
         {/* Barra superior */}
         <div className="flex items-center gap-2.5 px-4 md:px-6">
-          <button onClick={() => navigate('/ajustes')} aria-label="Ajustes y perfil" className="grid place-items-center w-10 h-10 rounded-full bg-white text-[#0b1026] font-extrabold shrink-0">
+          <button onClick={() => navigate('/ajustes')} aria-label="Ajustes y perfil" className="grid place-items-center w-10 h-10 rounded-full bg-[var(--h-btn-bg)] text-[color:var(--h-btn-fg)] font-extrabold shrink-0">
             {(nombre || 'S').trim()[0]?.toUpperCase()}
           </button>
-          <button onClick={() => navigate('/personal?buscar=1')} className="flex-1 flex items-center gap-2 h-10 px-4 rounded-full text-[15px] text-white/75" style={BOTON_HERO}>
+          <button onClick={() => navigate('/personal?buscar=1')} className="flex-1 flex items-center gap-2 h-10 px-4 rounded-full text-[15px] text-[color:var(--h-muted)]" style={BOTON_HERO}>
             <Search size={17} /> Buscar
           </button>
           <button onClick={() => guardarAjustes({ ocultarImportes: !ocultarImportes })} aria-label={ocultarImportes ? 'Mostrar importes' : 'Ocultar importes'} className="grid place-items-center w-10 h-10 rounded-full shrink-0" style={BOTON_HERO}>
@@ -117,7 +117,7 @@ export function PaginaInicio() {
           <Diapositiva
             etiqueta={`Personal · ${nombreMes(ahora, false)}`}
             onEtiqueta={() => navigate('/personal')}
-            cifra={<CifraGrande valor={cifraPersonal} style={{ color: limite > 0 && quedan < 0 ? '#ff9a9e' : '#fff' }} />}
+            cifra={<CifraGrande valor={cifraPersonal} style={{ color: limite > 0 && quedan < 0 ? 'var(--h-out)' : 'var(--h-fg)' }} />}
             pie={
               <PastillaHero onClick={() => navigate('/personal?vista=presupuestos')}>
                 {limite > 0
@@ -154,7 +154,7 @@ export function PaginaInicio() {
               aria-label={['Personal', 'Grupos', 'Huchas'][i]}
               onClick={() => irA(i)}
               className="h-1.5 rounded-full transition-all"
-              style={{ width: diapositiva === i ? 18 : 6, background: diapositiva === i ? '#fff' : 'rgba(255,255,255,.4)' }}
+              style={{ width: diapositiva === i ? 18 : 6, background: diapositiva === i ? 'var(--h-fg)' : 'var(--h-dot)' }}
             />
           ))}
         </div>
@@ -177,7 +177,7 @@ export function PaginaInicio() {
             <p className="text-[15px]" style={{ color: 'var(--muted)' }}>
               Pulsa <b>Añadir</b> cada vez que pagues algo. Si compartes gastos con amigos o compañeros de piso, crea un grupo y la app calculará quién debe a quién.
             </p>
-            <Boton variante="secundario" onClick={() => navigate('/ajustes')} className="min-h-10 text-sm">
+            <Boton variante="secundario" onClick={() => navigate('/ajustes')} className="min-h-10 text-[15px]">
               Probar con datos de ejemplo
             </Boton>
           </div>
@@ -192,11 +192,11 @@ export function PaginaInicio() {
             </div>
             <div className="flex items-end gap-4 mt-1">
               <div className="shrink-0">
-                <p className="text-[13px]" style={{ color: 'var(--muted)' }}>
+                <p className="text-[14.5px]" style={{ color: 'var(--muted)' }}>
                   Gastado
                 </p>
                 <Importe valor={resumen.totalExpense} className="text-[24px] font-extrabold tracking-tight" />
-                <p className="text-[13px]" style={{ color: 'var(--muted)' }}>
+                <p className="text-[14.5px]" style={{ color: 'var(--muted)' }}>
                   Ingresos <Importe valor={resumen.totalIncome} tono="in" className="font-semibold" />
                 </p>
               </div>
@@ -216,7 +216,7 @@ export function PaginaInicio() {
             </div>
             {ultimosPorDia.map(([fecha, lista]) => (
               <div key={fecha}>
-                <p className="px-2 pt-2 text-[13px] font-bold capitalize" style={{ color: 'var(--muted)' }}>
+                <p className="px-2 pt-2 text-[14.5px] font-bold capitalize" style={{ color: 'var(--muted)' }}>
                   {fechaRelativa(fecha)}
                 </p>
                 {lista.map((t) => (
@@ -246,7 +246,7 @@ export function PaginaInicio() {
                     <span className="relative font-extrabold text-[15px] leading-tight line-clamp-2">{grupo.name}</span>
                   </span>
                   <span className="block px-3.5 py-3">
-                    <span className="block text-[12px]" style={{ color: 'var(--muted)' }}>
+                    <span className="block text-[13.5px]" style={{ color: 'var(--muted)' }}>
                       {Math.abs(saldo) < 0.01 ? 'Estáis en paz' : saldo > 0 ? 'Te deben' : 'Debes'}
                     </span>
                     <Importe valor={Math.abs(saldo)} tono={Math.abs(saldo) < 0.01 ? undefined : saldo > 0 ? 'in' : 'out'} className="text-[18px] font-extrabold" />
@@ -271,7 +271,7 @@ export function PaginaInicio() {
                   <ChipCategoria icono={cat?.icon ?? 'Repeat'} color={cat?.color ?? '#64748B'} tam={42} />
                   <span className="flex-1 min-w-0">
                     <span className="block font-semibold truncate">{r.note || cat?.name}</span>
-                    <span className="block text-[13px] capitalize" style={{ color: r.nextDate === hoyIso() ? 'var(--warn)' : 'var(--muted)' }}>
+                    <span className="block text-[14.5px] capitalize" style={{ color: r.nextDate === hoyIso() ? 'var(--warn)' : 'var(--muted)' }}>
                       {fechaRelativa(r.nextDate)}
                     </span>
                   </span>
@@ -342,7 +342,7 @@ export function PaginaInicio() {
 function Diapositiva({ etiqueta, onEtiqueta, cifra, pie }: { etiqueta: string; onEtiqueta: () => void; cifra: ReactNode; pie: ReactNode }) {
   return (
     <div className="flex flex-col items-center text-center px-6">
-      <button onClick={onEtiqueta} className="flex items-center gap-1 text-[14px] font-semibold text-white/80">
+      <button onClick={onEtiqueta} className="flex items-center gap-1 text-[15px] font-semibold text-[color:var(--h-muted)]">
         {etiqueta} <ChevronDown size={15} />
       </button>
       <div className="mt-2 mb-3.5">{cifra}</div>
@@ -367,12 +367,12 @@ function AvisoInstalar() {
       </span>
       <div className="flex-1">
         <p className="font-bold">Instala SplitWallet</p>
-        <p className="text-sm" style={{ color: 'var(--muted)' }}>
+        <p className="text-[15px]" style={{ color: 'var(--muted)' }}>
           {puede ? 'Pantalla completa y sin conexión.' : 'En Safari: Compartir → Añadir a pantalla de inicio.'}
         </p>
       </div>
       {puede && (
-        <button onClick={() => instalar()} className="px-4 min-h-10 rounded-full font-bold text-sm text-white" style={{ background: 'var(--color-ink)' }}>
+        <button onClick={() => instalar()} className="px-4 min-h-10 rounded-full font-bold text-[15px] text-white" style={{ background: 'var(--color-ink)' }}>
           Instalar
         </button>
       )}

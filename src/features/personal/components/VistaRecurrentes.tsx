@@ -61,13 +61,13 @@ export function VistaRecurrentes() {
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-3">
         <div className="card p-4">
-          <p className="text-[13px]" style={{ color: 'var(--muted)' }}>
+          <p className="text-[14.5px]" style={{ color: 'var(--muted)' }}>
             Gastos fijos al mes
           </p>
           <Importe valor={mensualGastos} className="text-2xl font-extrabold" />
         </div>
         <div className="card p-4">
-          <p className="text-[13px]" style={{ color: 'var(--muted)' }}>
+          <p className="text-[14.5px]" style={{ color: 'var(--muted)' }}>
             Ingresos fijos al mes
           </p>
           <Importe valor={mensualIngresos} tono="in" className="text-2xl font-extrabold" />
@@ -96,7 +96,7 @@ export function VistaRecurrentes() {
                   <ChipCategoria icono={cat?.icon ?? 'Repeat'} color={cat?.color ?? '#64748B'} tam={40} />
                   <span className="flex-1 min-w-0">
                     <span className="block font-semibold truncate">{r.note || cat?.name}</span>
-                    <span className="block text-[13px]" style={{ color: 'var(--muted)' }}>
+                    <span className="block text-[14.5px]" style={{ color: 'var(--muted)' }}>
                       {r.active ? `${FRECUENCIAS[r.frequency]}, próximo ${fechaRelativa(r.nextDate).toLowerCase()}` : 'En pausa'}
                     </span>
                   </span>

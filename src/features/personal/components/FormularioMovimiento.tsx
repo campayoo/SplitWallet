@@ -199,7 +199,7 @@ export function FormularioMovimiento({ abierto, tipoInicial, editar, fechaInicia
       pie={
         editar ? (
           <div className="space-y-2.5">
-            <p className="text-[13px] text-center min-h-5" style={{ color: cambios.length ? 'var(--warn)' : 'var(--faint)' }}>
+            <p className="text-[14.5px] text-center min-h-5" style={{ color: cambios.length ? 'var(--warn)' : 'var(--faint)' }}>
               {cambios.length ? `Has cambiado: ${cambios.join(', ')}` : 'Sin cambios todavía'}
             </p>
             <div className="flex gap-2">
@@ -228,11 +228,11 @@ export function FormularioMovimiento({ abierto, tipoInicial, editar, fechaInicia
             <div className="flex items-center gap-3 px-4 py-3.5">
               <ChipCategoria icono={catOriginal?.icon ?? 'CircleDot'} color={catOriginal?.color ?? '#64748B'} tam={40} />
               <div className="flex-1 min-w-0">
-                <p className="text-[12px] font-semibold" style={{ color: 'var(--faint)' }}>
+                <p className="text-[13.5px] font-semibold" style={{ color: 'var(--faint)' }}>
                   Original
                 </p>
                 <p className="font-semibold truncate">{editar.note || catOriginal?.name}</p>
-                <p className="text-[12px] truncate" style={{ color: 'var(--muted)' }}>
+                <p className="text-[13.5px] truncate" style={{ color: 'var(--muted)' }}>
                   <span className="capitalize">{fechaRelativa(editar.date)}</span>, apuntado {new Date(editar.createdAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} a las{' '}
                   {new Date(editar.createdAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
                 </p>
@@ -240,19 +240,19 @@ export function FormularioMovimiento({ abierto, tipoInicial, editar, fechaInicia
               <div className="text-right shrink-0">
                 <Importe valor={editar.type === 'gasto' ? -editar.amount : editar.amount} tono={editar.type === 'ingreso' ? 'in' : undefined} signo className="font-extrabold" />
                 {editar.original && (
-                  <span className="num block text-[12px]" style={{ color: 'var(--faint)' }}>
+                  <span className="num block text-[13.5px]" style={{ color: 'var(--faint)' }}>
                     {enDivisa(editar.original.amount, editar.original.currency)}
                   </span>
                 )}
                 {cambios.length > 0 && (
-                  <button onClick={restaurar} className="flex items-center gap-1 text-[12px] font-semibold mt-1 ml-auto" style={{ color: 'var(--warn)' }}>
+                  <button onClick={restaurar} className="flex items-center gap-1 text-[13.5px] font-semibold mt-1 ml-auto" style={{ color: 'var(--warn)' }}>
                     <Undo2 size={13} /> Restaurar
                   </button>
                 )}
               </div>
             </div>
             {(editar.recurringId || editar.groupExpenseId) && (
-              <p className="flex items-center gap-1.5 px-4 pb-3 text-[12px]" style={{ color: 'var(--muted)' }}>
+              <p className="flex items-center gap-1.5 px-4 pb-3 text-[13.5px]" style={{ color: 'var(--muted)' }}>
                 {editar.recurringId ? <Repeat size={13} /> : <Users size={13} />}
                 {editar.recurringId ? 'Lo apuntó un movimiento recurrente. Cambiarlo aquí no cambia los próximos.' : 'Es tu parte de un gasto de grupo. El grupo no cambia.'}
               </p>
@@ -291,14 +291,14 @@ export function FormularioMovimiento({ abierto, tipoInicial, editar, fechaInicia
           </span>
         </label>
         {error && (
-          <p role="alert" className="text-center text-sm font-semibold -mt-3" style={{ color: 'var(--out)' }}>
+          <p role="alert" className="text-center text-[15px] font-semibold -mt-3" style={{ color: 'var(--out)' }}>
             {error}
           </p>
         )}
 
         {/* Categorías */}
         <fieldset>
-          <legend className="text-sm font-semibold mb-2" style={{ color: 'var(--muted)' }}>
+          <legend className="text-[15px] font-semibold mb-2" style={{ color: 'var(--muted)' }}>
             Categoría
           </legend>
           <div className="grid grid-cols-4 gap-2">
@@ -317,7 +317,7 @@ export function FormularioMovimiento({ abierto, tipoInicial, editar, fechaInicia
                   }}
                 >
                   <IconoCategoria nombre={c.icon} size={22} color={c.color} />
-                  <span className="text-[11.5px] font-semibold leading-tight text-center line-clamp-2">{c.name}</span>
+                  <span className="text-[13px] font-semibold leading-tight text-center line-clamp-2">{c.name}</span>
                 </button>
               )
             })}
@@ -335,7 +335,7 @@ export function FormularioMovimiento({ abierto, tipoInicial, editar, fechaInicia
             }}
           />
         ) : (
-          <button type="button" onClick={() => setVerDivisa(true)} className="-mt-3 mx-auto flex items-center gap-1.5 text-[13px] font-semibold min-h-8 px-3 rounded-full" style={{ color: 'var(--muted)', background: 'var(--surface-2)' }}>
+          <button type="button" onClick={() => setVerDivisa(true)} className="-mt-3 mx-auto flex items-center gap-1.5 text-[14.5px] font-semibold min-h-8 px-3 rounded-full" style={{ color: 'var(--muted)', background: 'var(--surface-2)' }}>
             <Globe size={14} /> ¿Pagado en otra moneda?
           </button>
         )}
@@ -346,7 +346,7 @@ export function FormularioMovimiento({ abierto, tipoInicial, editar, fechaInicia
         {sugerencias.length > 0 && !nota && (
           <div className="flex flex-wrap gap-1.5 -mt-3">
             {sugerencias.map((s) => (
-              <button key={s} type="button" onClick={() => setNota(s)} className="px-3 min-h-8 rounded-full text-[13px] font-medium" style={{ background: 'var(--surface-2)', color: 'var(--muted)' }}>
+              <button key={s} type="button" onClick={() => setNota(s)} className="px-3 min-h-8 rounded-full text-[14.5px] font-medium" style={{ background: 'var(--surface-2)', color: 'var(--muted)' }}>
                 {s}
               </button>
             ))}

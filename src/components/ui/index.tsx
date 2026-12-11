@@ -60,7 +60,7 @@ export function Segmentado<T extends string>({
             role="tab"
             aria-selected={activa}
             onClick={() => onCambiar(o.valor)}
-            className="flex-1 flex items-center justify-center gap-1.5 min-h-10 rounded-xl text-sm font-semibold transition"
+            className="flex-1 flex items-center justify-center gap-1.5 min-h-10 rounded-xl text-[15px] font-semibold transition"
             style={{
               background: activa ? 'var(--surface)' : 'transparent',
               color: activa ? 'var(--text)' : 'var(--muted)',
@@ -111,7 +111,7 @@ export function TituloSeccion({ children, accion }: { children: ReactNode; accio
 
 export function Enlace({ children, onClick }: { children: ReactNode; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="text-sm font-semibold min-h-9 px-1" style={{ color: 'var(--in)' }}>
+    <button onClick={onClick} className="text-[15px] font-semibold min-h-9 px-1" style={{ color: 'var(--in)' }}>
       {children}
     </button>
   )
@@ -125,7 +125,7 @@ export function Vacio({ icono, titulo, texto, accion }: { icono: ReactNode; titu
         {icono}
       </div>
       <p className="font-bold text-[17px]">{titulo}</p>
-      <p className="text-sm max-w-xs" style={{ color: 'var(--muted)' }}>
+      <p className="text-[15px] max-w-xs" style={{ color: 'var(--muted)' }}>
         {texto}
       </p>
       {accion && <div className="pt-2">{accion}</div>}
@@ -149,12 +149,12 @@ export function Progreso({ valor, color, alto = 8 }: { valor: number; color: str
 export function Campo({ etiqueta, children, ayuda }: { etiqueta: string; children: ReactNode; ayuda?: string }) {
   return (
     <label className="block space-y-1.5">
-      <span className="block text-sm font-semibold" style={{ color: 'var(--muted)' }}>
+      <span className="block text-[15px] font-semibold" style={{ color: 'var(--muted)' }}>
         {etiqueta}
       </span>
       {children}
       {ayuda && (
-        <span className="block text-xs" style={{ color: 'var(--faint)' }}>
+        <span className="block text-[13.5px]" style={{ color: 'var(--faint)' }}>
           {ayuda}
         </span>
       )}
@@ -198,7 +198,7 @@ export function Avatar({ nombre, tam = 36, borde }: { nombre: string; tam?: numb
 // ---------- Chip "Editando" ----------
 export function ChipEditando() {
   return (
-    <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[12px] font-bold" style={{ background: 'color-mix(in srgb, var(--color-sun) 22%, transparent)', color: 'var(--warn)' }}>
+    <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[13.5px] font-bold" style={{ background: 'color-mix(in srgb, var(--color-sun) 22%, transparent)', color: 'var(--warn)' }}>
       <span className="w-1.5 h-1.5 rounded-full" style={{ background: 'var(--color-sun)' }} />
       Editando
     </span>

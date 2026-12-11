@@ -70,7 +70,7 @@ export function VistaCalendario({ mes }: { mes: Date }) {
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-3">
         <div className="card p-4">
-          <p className="text-[13px]" style={{ color: 'var(--muted)' }}>
+          <p className="text-[14.5px]" style={{ color: 'var(--muted)' }}>
             Días sin gastar
           </p>
           <p className="num text-2xl font-extrabold">
@@ -82,13 +82,13 @@ export function VistaCalendario({ mes }: { mes: Date }) {
           </p>
         </div>
         <div className="card p-4">
-          <p className="text-[13px]" style={{ color: 'var(--muted)' }}>
+          <p className="text-[14.5px]" style={{ color: 'var(--muted)' }}>
             Día más caro
           </p>
           {masCaro ? (
             <button onClick={() => setElegido(masCaro!.fecha)} className="text-left">
               <Importe valor={masCaro.v} className="text-2xl font-extrabold block" />
-              <span className="text-[13px] capitalize" style={{ color: 'var(--muted)' }}>
+              <span className="text-[14.5px] capitalize" style={{ color: 'var(--muted)' }}>
                 {fechaRelativa(masCaro.fecha)}
               </span>
             </button>
@@ -102,7 +102,7 @@ export function VistaCalendario({ mes }: { mes: Date }) {
       <div className="card p-3">
         <div className="grid grid-cols-7 mb-1">
           {CABECERA.map((c, i) => (
-            <span key={c} className="text-center text-[12px] font-bold py-1.5" style={{ color: i > 4 ? 'var(--out)' : 'var(--faint)' }}>
+            <span key={c} className="text-center text-[13.5px] font-bold py-1.5" style={{ color: i > 4 ? 'var(--out)' : 'var(--faint)' }}>
               {c}
             </span>
           ))}
@@ -135,14 +135,14 @@ export function VistaCalendario({ mes }: { mes: Date }) {
                   opacity: futuro ? 0.55 : 1,
                 }}
               >
-                <span className="text-[14px] font-bold leading-none">{i + 1}</span>
+                <span className="text-[15px] font-bold leading-none">{i + 1}</span>
                 {g > 0 && !ocultarImportes && <span className="num text-[10.5px] font-semibold leading-none opacity-90">{compacto(g)}</span>}
                 {d && d.ingresos > 0 && <i className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full" style={{ background: 'var(--color-mint)' }} aria-hidden />}
               </button>
             )
           })}
         </div>
-        <div className="flex items-center justify-between gap-3 mt-3 px-1 text-[12px]" style={{ color: 'var(--muted)' }}>
+        <div className="flex items-center justify-between gap-3 mt-3 px-1 text-[13.5px]" style={{ color: 'var(--muted)' }}>
           <span className="flex items-center gap-1.5">
             <i className="w-2 h-2 rounded-full" style={{ background: 'var(--color-mint)' }} /> Ingreso
           </span>
@@ -162,14 +162,14 @@ export function VistaCalendario({ mes }: { mes: Date }) {
           <div>
             <h3 className="text-[17px] font-bold capitalize">{fechaRelativa(diaElegido)}</h3>
             {seleccion && (
-              <p className="text-[13px]" style={{ color: 'var(--muted)' }}>
+              <p className="text-[14.5px]" style={{ color: 'var(--muted)' }}>
                 {seleccion.gastos > 0 && <>Gastos <Importe valor={redondear(seleccion.gastos)} className="font-semibold" /></>}
                 {seleccion.gastos > 0 && seleccion.ingresos > 0 && ', '}
                 {seleccion.ingresos > 0 && <>ingresos <Importe valor={redondear(seleccion.ingresos)} tono="in" className="font-semibold" /></>}
               </p>
             )}
           </div>
-          <Boton variante="secundario" className="min-h-10 text-sm" onClick={() => abrirHoja({ tipo: 'movimiento', movimiento: 'gasto', fecha: diaElegido })}>
+          <Boton variante="secundario" className="min-h-10 text-[15px]" onClick={() => abrirHoja({ tipo: 'movimiento', movimiento: 'gasto', fecha: diaElegido })}>
             <Plus size={17} /> Añadir
           </Boton>
         </div>

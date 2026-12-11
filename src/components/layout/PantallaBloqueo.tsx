@@ -121,7 +121,7 @@ export function PantallaBloqueo() {
             <Delete size={26} />
           </button>
         </div>
-        <button onClick={olvidado} className="block mx-auto mt-6 text-sm font-semibold min-h-10" style={{ color: 'var(--muted)' }}>
+        <button onClick={olvidado} className="block mx-auto mt-6 text-[15px] font-semibold min-h-10" style={{ color: 'var(--muted)' }}>
           ¿Has olvidado el PIN?
         </button>
       </div>

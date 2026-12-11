@@ -50,7 +50,7 @@ export function FotoTicket({ actual, estado, onCambiar }: Props) {
             </span>
           </button>
           <span className="flex-1 text-[15px] font-semibold">Foto del ticket</span>
-          <button type="button" onClick={() => entrada.current?.click()} className="text-sm font-semibold px-3 min-h-10 rounded-xl" style={{ background: 'var(--surface-2)' }}>
+          <button type="button" onClick={() => entrada.current?.click()} className="text-[15px] font-semibold px-3 min-h-10 rounded-xl" style={{ background: 'var(--surface-2)' }}>
             Cambiar
           </button>
           <button type="button" onClick={() => onCambiar({ tipo: 'quitar' })} aria-label="Quitar la foto" className="grid place-items-center w-10 h-10 rounded-xl" style={{ color: 'var(--out)' }}>

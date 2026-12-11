@@ -80,7 +80,7 @@ export function VistaHuchas() {
                     </span>
                     <div className="flex-1 min-w-0">
                       <h4 className="font-bold text-[17px] truncate">{m.name}</h4>
-                      <p className="text-sm" style={{ color: 'var(--muted)' }}>
+                      <p className="text-[15px]" style={{ color: 'var(--muted)' }}>
                         <Importe valor={m.saved} className="font-semibold" /> de {dinero(m.target, { decimales: 0 })}
                       </p>
                     </div>
@@ -89,7 +89,7 @@ export function VistaHuchas() {
                     </button>
                   </div>
                   <Progreso valor={pct} color={m.color} alto={10} />
-                  <p className="text-[13px]" style={{ color: 'var(--muted)' }}>
+                  <p className="text-[14.5px]" style={{ color: 'var(--muted)' }}>
                     {pct >= 100
                       ? '¡Meta conseguida!'
                       : mensual !== null
@@ -97,10 +97,10 @@ export function VistaHuchas() {
                         : `Te faltan ${dinero(m.target - m.saved)}`}
                   </p>
                   <div className="grid grid-cols-2 gap-2">
-                    <Boton variante="secundario" className="min-h-10 text-sm" onClick={() => setMov({ meta: m, signo: -1, texto: '' })} disabled={m.saved <= 0}>
+                    <Boton variante="secundario" className="min-h-10 text-[15px]" onClick={() => setMov({ meta: m, signo: -1, texto: '' })} disabled={m.saved <= 0}>
                       <Minus size={16} /> Sacar
                     </Boton>
-                    <Boton className="min-h-10 text-sm" onClick={() => setMov({ meta: m, signo: 1, texto: '' })}>
+                    <Boton className="min-h-10 text-[15px]" onClick={() => setMov({ meta: m, signo: 1, texto: '' })}>
                       <Plus size={16} /> Meter
                     </Boton>
                   </div>
@@ -186,7 +186,7 @@ export function VistaHuchas() {
             <input className="field num !text-3xl font-extrabold text-center" inputMode="decimal" autoFocus placeholder="0,00" value={mov.texto} onChange={(e) => setMov({ ...mov, texto: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && mover()} aria-label="Cantidad" />
             <div className="flex gap-2 justify-center">
               {[5, 10, 20, 50].map((n) => (
-                <button key={n} onClick={() => setMov({ ...mov, texto: String(n) })} className="px-4 min-h-9 rounded-full text-sm font-semibold" style={{ background: 'var(--surface-2)' }}>
+                <button key={n} onClick={() => setMov({ ...mov, texto: String(n) })} className="px-4 min-h-9 rounded-full text-[15px] font-semibold" style={{ background: 'var(--surface-2)' }}>
                   {dinero(n, { decimales: 0 })}
                 </button>
               ))}

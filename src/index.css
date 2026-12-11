@@ -43,13 +43,13 @@
 
 /* ---------- Tokens de tema ---------- */
 :root {
-  --bg: #f4f5f8;
+  --bg: #f4f5f9;
   --surface: #ffffff;
   --surface-2: #eceef3;
   --line: #e4e7ee;
   --text: #0b1026;
-  --muted: #5f6487;
-  --faint: #9196b3;
+  --muted: #454a6b;
+  --faint: #6b7090;
   --in: #0b9a6e; /* ingresos / te deben */
   --out: #e5484d; /* gastos / debes */
   --warn: #b7800a;
@@ -70,8 +70,8 @@
   --surface-2: #1f2547;
   --line: #262d52;
   --text: #eef0fa;
-  --muted: #a1a6c8;
-  --faint: #6c7299;
+  --muted: #c3c7e3;
+  --faint: #9298bd;
   --in: #3fe0aa;
   --out: #ff7378;
   --warn: #f5b82e;
@@ -91,18 +91,20 @@
   html,
   body,
   #root {
-    height: 100%;
+    min-height: 100%;
+  }
+  html {
+    scroll-padding-top: calc(env(safe-area-inset-top) + 64px);
   }
 
   body {
     font-family: var(--font-sans);
     background: var(--bg);
     color: var(--text);
-    overflow: hidden;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     -webkit-tap-highlight-color: transparent;
-    overscroll-behavior: none;
+    overscroll-behavior-x: none;
   }
 
   /* Que parezca app: sin selección accidental, salvo en campos */
@@ -379,13 +381,43 @@
   }
 }
 
-/* ---------- Cabecera con luces (hero) ---------- */
+/* ---------- Cabecera (hero) ----------
+   .claro: tarjeta clara y muy legible (Inicio, Personal, Grupos)
+   .color: tarjeta del color del grupo, con texto blanco */
 .hero {
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  border-radius: 28px;
+}
+.hero.claro {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  --h-fg: var(--text);
+  --h-muted: var(--muted);
+  --h-chip: var(--surface-2);
+  --h-dot: var(--line);
+  --h-out: var(--out);
+  --h-btn-bg: var(--color-ink);
+  --h-btn-fg: #fff;
+  --h-accion: var(--color-ink);
+  --h-accion-fg: #fff;
+}
+:root[data-theme='dark'] .hero.claro { --h-btn-bg: #eef0fa; --h-btn-fg: #0b1026; --h-accion: #2a3160; }
+.hero.claro .hero-luces { display: none; }
+.hero.color {
   background: var(--hero-fondo, var(--hero));
   color: #fff;
+  --h-fg: #fff;
+  --h-muted: rgba(255, 255, 255, 0.88);
+  --h-chip: rgba(255, 255, 255, 0.2);
+  --h-dot: rgba(255, 255, 255, 0.45);
+  --h-out: #ffd0d2;
+  --h-btn-bg: #fff;
+  --h-btn-fg: #0b1026;
+  --h-accion: rgba(255, 255, 255, 0.2);
+  --h-accion-fg: #fff;
 }
 .hero-luces {
   position: absolute;
@@ -449,14 +481,36 @@
   scroll-snap-align: center;
 }
 
-/* Hoja que se superpone a la cabecera (móvil) */
+/* Contenido bajo la cabecera (ya no se superpone: todo queda a la vista) */
 .hoja {
   position: relative;
-  margin-top: -24px;
-  border-radius: 26px 26px 0 0;
-  background: var(--bg);
-  padding-top: 16px;
+  margin-top: 18px;
 }
-@media (min-width: 768px) {
-  .hoja { margin-top: 20px; border-radius: 0; background: transparent; padding-top: 0; }
+
+
+/* ---------- Legibilidad y movimiento (diseño claro) ---------- */
+/* cabeceras de día que se quedan pegadas arriba al bajar */
+.dia-fijo {
+  position: sticky;
+  top: calc(env(safe-area-inset-top) + 48px);
+  z-index: 5;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  margin: 0 -8px;
+  padding: 8px 10px;
+  border-radius: 12px;
 }
+@media (min-width: 768px) { .dia-fijo { top: 0; } }
+/* listas que entran con suavidad */
+.entra > * { animation: entra-item 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.entra > *:nth-child(2) { animation-delay: 0.05s; }
+.entra > *:nth-child(3) { animation-delay: 0.1s; }
+.entra > *:nth-child(4) { animation-delay: 0.15s; }
+.entra > *:nth-child(5) { animation-delay: 0.2s; }
+.entra > *:nth-child(n + 6) { animation-delay: 0.25s; }
+@keyframes entra-item { from { opacity: 0; transform: translateY(10px); } }
+.card { transition: transform 0.25s ease, box-shadow 0.25s ease; }
+@media (prefers-reduced-motion: reduce) { .entra > * { animation: none; } }
+.anim-hero { animation: entra-item 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) { .anim-hero { animation: none; } }

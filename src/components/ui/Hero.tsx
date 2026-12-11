@@ -1,7 +1,7 @@
 /**
  * Piezas del estilo de la app:
- * - Hero: cabecera oscura (o del color del grupo) con luces que se mueven despacio
- * - Hoja: contenido que se superpone a la cabecera con esquinas redondeadas
+ * - Hero: tarjeta de cabecera. Clara y muy legible por defecto; del color del grupo si se pasa «fondo»
+ * - Hoja: contenido que va debajo de la cabecera
  * - CifraGrande: importe enorme con los céntimos más pequeños
  * - BotonAccion: botón redondo con texto debajo
  */
@@ -22,7 +22,7 @@ export function Hero({
 }) {
   return (
     <section
-      className={`hero -mx-4 sm:-mx-6 md:mx-0 md:mt-8 md:rounded-[28px] pb-10 md:pb-8 pt-[calc(env(safe-area-inset-top)+14px)] md:pt-6 ${className}`}
+      className={`hero ${fondo ? 'color' : 'claro'} mt-[calc(env(safe-area-inset-top)+12px)] md:mt-8 pb-6 pt-4 md:pt-6 anim-hero ${className}`}
       style={{ ['--hero-fondo' as string]: fondo, ['--luz-1' as string]: luces[0], ['--luz-2' as string]: luces[1], ['--luz-3' as string]: luces[2] } as CSSProperties}
     >
       <div className="hero-luces" aria-hidden>
@@ -36,7 +36,7 @@ export function Hero({
 }
 
 export function Hoja({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`hoja -mx-4 px-4 sm:-mx-6 sm:px-6 md:mx-0 md:px-0 space-y-4 ${className}`}>{children}</div>
+  return <div className={`hoja space-y-4 entra ${className}`}>{children}</div>
 }
 
 /** 162,26 € -> "162" grande y ",26 €" pequeño */
@@ -69,10 +69,10 @@ export function CifraGrande({ valor, tam = 58, className = '', style }: { valor:
 
 export function BotonAccion({ icono, texto, onClick, destacado }: { icono: ReactNode; texto: string; onClick: () => void; destacado?: boolean }) {
   return (
-    <button onClick={onClick} className="flex flex-col items-center gap-1.5 text-[12.5px] font-bold text-white transition active:scale-95 min-w-[64px]">
+    <button onClick={onClick} className="flex flex-col items-center gap-2 text-[15px] font-bold transition active:scale-95 min-w-[68px]" style={{ color: 'var(--h-fg)' }}>
       <span
-        className="grid place-items-center w-[52px] h-[52px] rounded-full"
-        style={destacado ? { background: 'var(--color-mint)', color: '#06261c' } : { background: 'rgba(255,255,255,.16)', backdropFilter: 'blur(8px)' }}
+        className="grid place-items-center w-[54px] h-[54px] rounded-[18px] transition"
+        style={destacado ? { background: 'var(--in)', color: '#fff' } : { background: 'var(--h-accion)', color: 'var(--h-accion-fg)' }}
       >
         {icono}
       </span>
@@ -85,7 +85,7 @@ export function BotonAccion({ icono, texto, onClick, destacado }: { icono: React
 export function PastillaHero({ children, onClick }: { children: ReactNode; onClick?: () => void }) {
   const Tag = onClick ? 'button' : 'span'
   return (
-    <Tag onClick={onClick} className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-bold" style={{ background: 'rgba(255,255,255,.16)', backdropFilter: 'blur(8px)' }}>
+    <Tag onClick={onClick} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[14.5px] font-bold" style={{ background: 'var(--h-chip)', color: 'var(--h-fg)' }}>
       {children}
     </Tag>
   )

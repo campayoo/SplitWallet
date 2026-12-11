@@ -115,7 +115,7 @@ export function VistaMovimientos({ mes }: { mes: Date }) {
         </div>
 
         {busqueda && (
-          <label className="flex items-center gap-2 text-sm px-1" style={{ color: 'var(--muted)' }}>
+          <label className="flex items-center gap-2 text-[15px] px-1" style={{ color: 'var(--muted)' }}>
             <input type="checkbox" checked={enTodo} onChange={(e) => setEnTodo(e.target.checked)} className="w-4 h-4 accent-[#14b88a]" />
             Buscar en todos los meses
           </label>
@@ -171,10 +171,10 @@ export function VistaMovimientos({ mes }: { mes: Date }) {
           accion={!busqueda && !hayFiltros && <Boton onClick={() => abrirHoja({ tipo: 'movimiento', movimiento: 'gasto' })}>Añadir gasto</Boton>}
         />
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-4 entra">
           {porDia.map((dia) => (
             <section key={dia.fecha}>
-              <div className="flex justify-between px-2 mb-1.5 text-[13px] font-semibold" style={{ color: 'var(--muted)' }}>
+              <div className="dia-fijo flex justify-between mb-1.5 text-[14.5px] font-bold" style={{ color: 'var(--text)' }}>
                 <h4 className="capitalize">{fechaRelativa(dia.fecha)}</h4>
                 <Importe valor={dia.neto} signo />
               </div>
