@@ -14,8 +14,9 @@
     <title>SplitWallet</title>
     
     <!-- Favicon -->
-    <link rel="icon" type="image/png" href="/icons/icon-192x192.png" />
-    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="/icons/icono.svg?v=2" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192x192.png?v=2" />
+    <link rel="icon" href="/favicon.ico?v=2" sizes="48x48" />
     <link rel="preload" href="/fonts/DMSans.woff" as="font" type="font/woff" crossorigin />
     
     <!-- === META TAGS ESPECÍFICOS PARA iOS (Safari) === -->
@@ -35,7 +36,7 @@
     
     <!-- apple-touch-icon: el icono que se usa al "Añadir a pantalla de inicio"
          Apple recomienda 180x180px -->
-    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180x180.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180x180.png?v=2" />
     
     <!-- === FIN META TAGS iOS === -->
     
@@ -47,24 +48,11 @@
     <!-- Pantalla de carga: se pinta antes de que cargue el JavaScript.
          El ticket se parte en dos y la app la quita al arrancar (main.tsx). -->
     <div id="carga" role="status" aria-label="Cargando SplitWallet">
-      <svg class="carga-logo" viewBox="0 0 512 512" aria-hidden="true">
-        <defs>
-          <mask id="cm"><rect width="512" height="512" fill="#fff"/><circle cx="256" cy="148" r="20" fill="#000"/><circle cx="256" cy="364" r="20" fill="#000"/></mask>
-          <clipPath id="ci"><rect width="250" height="512"/></clipPath>
-          <clipPath id="cd"><rect x="262" width="250" height="512"/></clipPath>
-        </defs>
-        <rect width="512" height="512" rx="116" fill="#16193A"/>
-        <g transform="translate(256 256) scale(1.14) translate(-268 -256)">
-          <g mask="url(#cm)"><rect x="112" y="148" width="288" height="216" rx="34" fill="#14B88A" clip-path="url(#ci)"/></g>
-          <g class="carga-der"><g mask="url(#cm)" clip-path="url(#cd)">
-            <rect x="112" y="148" width="288" height="216" rx="34" fill="#F4F6FF"/>
-            <rect x="296" y="214" width="70" height="14" rx="7" fill="#16193A" opacity=".22"/>
-            <rect x="296" y="248" width="50" height="14" rx="7" fill="#16193A" opacity=".22"/>
-            <rect x="296" y="282" width="70" height="14" rx="7" fill="#16193A" opacity=".22"/>
-          </g></g>
-          <line x1="256" y1="176" x2="256" y2="336" stroke="#F4F6FF" stroke-width="5" stroke-dasharray="12 12" stroke-linecap="round" opacity=".35"/>
-        </g>
-      </svg>
+      <svg class="carga-logo" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="gc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c2150"/><stop offset="1" stop-color="#0b1026"/></linearGradient>
+<mask id="mc"><rect width="512" height="512" fill="#fff"/><circle cx="256" cy="130" r="26" fill="#000"/><circle cx="256" cy="382" r="26" fill="#000"/></mask></defs>
+<rect width="512" height="512" rx="112" fill="url(#gc)"/><g mask="url(#mc)"><path d="M96 170a40 40 0 0 1 40-40h112v252H136a40 40 0 0 1-40-40z" fill="#2EE6A6"/></g>
+<g class="carga-der"><g transform="rotate(10 264 382)"><g mask="url(#mc)"><path d="M264 130h112a40 40 0 0 1 40 40v172a40 40 0 0 1-40 40H264z" fill="#F4F6FF"/></g>
+<rect x="300" y="200" width="78" height="20" rx="10" fill="#0b1026" opacity=".25"/><rect x="300" y="246" width="56" height="20" rx="10" fill="#0b1026" opacity=".25"/><rect x="300" y="292" width="78" height="20" rx="10" fill="#0b1026" opacity=".25"/></g></g></svg>
       <p class="carga-nombre">SplitWallet</p>
       <span class="carga-barra"><i></i></span>
     </div>
@@ -74,15 +62,15 @@
       [data-theme="dark"] #carga { background: #0e1024; color: #eef0fa; }
       #carga.fuera { opacity: 0; visibility: hidden; }
       .carga-logo { width: 96px; height: 96px; border-radius: 26px; box-shadow: 0 18px 40px -16px rgba(22,25,58,.5); animation: carga-entra .5s cubic-bezier(.2,.9,.25,1) both; }
-      .carga-der { transform-box: view-box; transform-origin: 262px 364px; animation: carga-parte .7s .25s cubic-bezier(.3,1.4,.4,1) both; }
+      .carga-der { transform-box: view-box; transform-origin: 264px 382px; animation: carga-parte .7s .25s cubic-bezier(.3,1.4,.4,1) both; }
       .carga-nombre { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -.02em; animation: carga-sube .5s .15s ease-out both; }
       .carga-barra { width: 64px; height: 4px; border-radius: 4px; background: rgba(127,133,170,.25); overflow: hidden; }
       .carga-barra i { display: block; width: 40%; height: 100%; border-radius: 4px; background: #14b88a; animation: carga-barra 1s ease-in-out infinite; }
       @keyframes carga-entra { from { transform: scale(.8); opacity: 0 } }
-      @keyframes carga-parte { from { transform: none } to { transform: rotate(9deg) translate(10px,-6px) } }
+      @keyframes carga-parte { from { transform: rotate(-10deg) translate(-8px,0) } to { transform: none } }
       @keyframes carga-sube { from { transform: translateY(8px); opacity: 0 } }
       @keyframes carga-barra { from { transform: translateX(-100%) } to { transform: translateX(250%) } }
-      @media (prefers-reduced-motion: reduce) { #carga *, #carga { animation: none !important; transition: none !important; } .carga-der { transform: rotate(9deg) translate(10px,-6px); } }
+      @media (prefers-reduced-motion: reduce) { #carga *, #carga { animation: none !important; transition: none !important; } .carga-der { transform: none; } }
     </style>
     <script>
       // Aplica el tema guardado antes de pintar nada (evita el destello blanco en modo oscuro)

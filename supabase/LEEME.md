@@ -1,20 +1,27 @@
-# Activar cuentas, amigos y grupos compartidos (Supabase, gratis)
+# Cuentas, amigos y grupos compartidos (Supabase)
 
-1. Crea un proyecto en https://supabase.com (plan Free).
-2. **SQL Editor → New query**: pega todo `esquema.sql` y pulsa **Run**.
-3. **Project Settings → API**: copia la *Project URL* y la clave *anon public*.
-4. En **Vercel → split-wallet → Settings → Environment Variables** añade:
-   - `VITE_SUPABASE_URL` = la Project URL
-   - `VITE_SUPABASE_ANON_KEY` = la clave anon public
+**Ya está configurado** en el proyecto de Supabase `kgxwbhxqwkshempdthuu` (Irlanda, plan gratis):
 
-   y vuelve a desplegar (Deployments → ⋯ → Redeploy).
-5. **Authentication → URL Configuration**
-   - Site URL: `https://split-wallet-ten.vercel.app`
-   - Redirect URLs: `https://split-wallet-ten.vercel.app/**`
-6. (Opcional) **Authentication → Sign In / Providers → Email**: desactiva *Confirm email* si no quieres que pida confirmar el correo.
-7. **Google**: Authentication → Sign In / Providers → Google → actívalo con un *Client ID* y *Client secret* de Google Cloud
-   (APIs y servicios → Credenciales → ID de cliente OAuth, tipo «Aplicación web»;
-   URI de redirección autorizada: `https://TU-PROYECTO.supabase.co/auth/v1/callback`).
+- Base de datos: `esquema.sql` (tablas, reglas de seguridad RLS, funciones y fotos de perfil).
+  Las funciones internas de las reglas están en el esquema `privado`, que la API no publica.
+- La URL y la clave *anon* están en `src/lib/cuenta.ts` y en las variables de Vercel
+  (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`). La clave *anon* es pública a propósito:
+  la seguridad está en las reglas RLS.
+- Authentication → URL Configuration: Site URL `https://split-wallet-ten.vercel.app`,
+  redirecciones `https://split-wallet-ten.vercel.app/**` y `http://localhost:5173/**`.
+- Google: proyecto de Google Cloud `splitwallet-517408`, cliente OAuth «SplitWallet web»,
+  publicado en producción. Callback: `https://kgxwbhxqwkshempdthuu.supabase.co/auth/v1/callback`.
+- Política de privacidad pública en `/privacidad` (la pide Google).
 
-La clave *anon* es pública a propósito: la seguridad está en las reglas (RLS) de `esquema.sql`,
-que impiden ver o tocar los datos de otros.
+## Si hay que volver a montarlo en otro proyecto
+
+1. SQL Editor → pega `esquema.sql` → Run (se puede ejecutar varias veces).
+2. Cambia la URL y la clave en `src/lib/cuenta.ts` o en Vercel.
+3. Authentication → URL Configuration como arriba.
+4. Authentication → Sign In / Providers → Google: Client ID y Client Secret de Google Cloud.
+
+## Ojo con «Confirm email»
+
+Está activado. El envío de correos gratis de Supabase solo llega a los miembros del proyecto,
+así que tus amigos deberían entrar con **Google**. Para que también puedan registrarse con
+correo: desactiva «Confirm email» o configura un SMTP propio (Authentication → Emails).

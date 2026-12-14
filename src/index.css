@@ -519,3 +519,6 @@
   padding-bottom: max(calc(env(safe-area-inset-bottom, 0px) - 16px), 2px);
   margin-bottom: 0;
 }
+
+/* Teclas de atajo con la misma letra que la app */
+kbd { font-family: var(--font-sans); }

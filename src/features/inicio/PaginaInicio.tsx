@@ -6,6 +6,7 @@
  */
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { usePerfil } from '../../lib/perfil'
+import { EnQueSeVa } from './EnQueSeVa'
 import { useAmigos } from '../../lib/amigos'
 import { useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -89,17 +90,35 @@ export function PaginaInicio() {
 
   const irA = (i: number) => carrusel.current?.scrollTo({ left: i * carrusel.current.clientWidth, behavior: 'smooth' })
 
+  const saludo = ahora.getHours() < 6 ? 'Buenas noches' : ahora.getHours() < 14 ? 'Buenos días' : ahora.getHours() < 21 ? 'Buenas tardes' : 'Buenas noches'
+  const hoyLargo = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).format(ahora)
+
   return (
     <div>
+      {/* Saludo (solo en ordenador) */}
+      <header className="hidden lg:flex items-end justify-between pt-8 -mb-3">
+        <div>
+          <p className="text-[15px] font-medium first-letter:uppercase" style={{ color: 'var(--muted)' }}>
+            {hoyLargo}
+          </p>
+          <h1 className="text-[32px] font-extrabold tracking-tight leading-tight">
+            {saludo}
+            {nombre ? `, ${nombre.split(' ')[0]}` : ''} 👋
+          </h1>
+        </div>
+      </header>
       <Hero>
         {/* Barra superior */}
         <div className="flex items-center gap-2.5 px-4 md:px-6">
-          <button onClick={() => navigate('/perfil')} aria-label="Tu perfil" className="relative grid place-items-center w-10 h-10 rounded-full bg-[var(--h-btn-bg)] text-[color:var(--h-btn-fg)] font-extrabold shrink-0 overflow-visible">
+          <button onClick={() => navigate('/perfil')} aria-label="Tu perfil" className="lg:hidden relative grid place-items-center w-10 h-10 rounded-full bg-[var(--h-btn-bg)] text-[color:var(--h-btn-fg)] font-extrabold shrink-0 overflow-visible">
             {perfil.foto ? <img src={perfil.foto} alt="" referrerPolicy="no-referrer" className="w-10 h-10 rounded-full object-cover" /> : (nombre || 'S').trim()[0]?.toUpperCase()}
             {solicitudes > 0 && <span className="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full" style={{ background: 'var(--out)', boxShadow: '0 0 0 2px var(--bg)' }} aria-label={`${solicitudes} solicitudes de amistad`} />}
           </button>
           <button onClick={() => navigate('/personal?buscar=1')} className="flex-1 flex items-center gap-2 h-10 px-4 rounded-full text-[15px] text-[color:var(--h-muted)]" style={BOTON_HERO}>
-            <Search size={17} /> Buscar
+            <Search size={17} /> <span className="flex-1 text-left">Buscar</span>
+            <kbd className="hidden lg:inline px-1.5 rounded-md text-[12px] font-bold" style={{ background: 'var(--h-chip)' }}>
+              Ctrl K
+            </kbd>
           </button>
           <button onClick={() => guardarAjustes({ ocultarImportes: !ocultarImportes })} aria-label={ocultarImportes ? 'Mostrar importes' : 'Ocultar importes'} className="grid place-items-center w-10 h-10 rounded-full shrink-0" style={BOTON_HERO}>
             {ocultarImportes ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -109,6 +128,8 @@ export function PaginaInicio() {
           </button>
         </div>
 
+        <div className="lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-center lg:gap-4 lg:pr-6">
+        <div className="min-w-0">
         {/* Carrusel: Personal / Grupos / Huchas */}
         <div
           ref={carrusel}
@@ -164,8 +185,28 @@ export function PaginaInicio() {
           ))}
         </div>
 
+        </div>
+
+        {/* Acciones en ordenador: botones anchos */}
+        <div className="hidden lg:grid grid-cols-2 gap-3 mt-7">
+          {[
+            { icono: <Plus size={20} strokeWidth={2.6} />, texto: 'Gasto', destacado: true, accion: () => abrirHoja({ tipo: 'movimiento', movimiento: 'gasto' }) },
+            { icono: <ArrowDownLeft size={20} />, texto: 'Ingreso', accion: () => abrirHoja({ tipo: 'movimiento', movimiento: 'ingreso' }) },
+            { icono: <Split size={20} />, texto: 'Dividir', accion: () => abrirHoja({ tipo: 'gastoGrupo' }) },
+            { icono: <MoreHorizontal size={20} />, texto: 'Más', accion: () => setVerMas(true) },
+          ].map((b) => (
+            <button key={b.texto} onClick={b.accion} className="flex items-center gap-3 p-3 rounded-2xl text-left font-bold text-[15.5px] transition hover:brightness-110 active:scale-[.98]" style={{ background: 'var(--h-chip)', color: 'var(--h-fg)' }}>
+              <span className="grid place-items-center w-10 h-10 rounded-xl shrink-0" style={b.destacado ? { background: 'var(--color-mint)', color: '#06261c' } : { background: 'var(--h-btn-bg)', color: 'var(--h-btn-fg)' }}>
+                {b.icono}
+              </span>
+              {b.texto}
+            </button>
+          ))}
+        </div>
+        </div>
+
         {/* Acciones */}
-        <div className="flex justify-around mt-6 px-4 max-w-md mx-auto">
+        <div className="lg:hidden flex justify-around mt-6 px-4 max-w-md mx-auto">
           <BotonAccion destacado icono={<Plus size={24} strokeWidth={2.6} />} texto="Añadir" onClick={() => abrirHoja({ tipo: 'movimiento', movimiento: 'gasto' })} />
           <BotonAccion icono={<ArrowDownLeft size={22} />} texto="Ingreso" onClick={() => abrirHoja({ tipo: 'movimiento', movimiento: 'ingreso' })} />
           <BotonAccion icono={<Split size={22} />} texto="Dividir" onClick={() => abrirHoja({ tipo: 'gastoGrupo' })} />
@@ -173,11 +214,12 @@ export function PaginaInicio() {
         </div>
       </Hero>
 
-      <Hoja>
-        <AvisoInstalar />
+      <Hoja className="!space-y-0 flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:gap-5 lg:items-start">
+        <div className="contents lg:flex lg:flex-col lg:gap-5">
+        <div className="order-0 lg:order-none empty:hidden"><AvisoInstalar /></div>
 
         {vacio && (
-          <div className="card p-5 space-y-3">
+          <div className="card p-5 space-y-3 order-1 lg:order-none">
             <p className="font-extrabold text-[18px]">Bienvenido a SplitWallet</p>
             <p className="text-[15px]" style={{ color: 'var(--muted)' }}>
               Pulsa <b>Añadir</b> cada vez que pagues algo. Si compartes gastos con amigos o compañeros de piso, crea un grupo y la app calculará quién debe a quién.
@@ -188,9 +230,33 @@ export function PaginaInicio() {
           </div>
         )}
 
+        {/* Últimos movimientos */}
+        {ultimos.length > 0 && (
+          <section className="card px-2 pt-3 pb-1.5 order-3 lg:order-none">
+            <div className="flex items-baseline justify-between px-2 mb-1">
+              <h2 className="text-[17px] font-extrabold">Movimientos</h2>
+              <Enlace onClick={() => navigate('/personal')}>Ver todo</Enlace>
+            </div>
+            {ultimosPorDia.map(([fecha, lista]) => (
+              <div key={fecha}>
+                <p className="px-2 pt-2 text-[14.5px] font-bold capitalize" style={{ color: 'var(--muted)' }}>
+                  {fechaRelativa(fecha)}
+                </p>
+                {lista.map((t) => (
+                  <Deslizable key={t.id} onEliminar={() => borrarConDeshacer(t)}>
+                    <FilaMovimiento movimiento={t} categoria={mapaCat.get(t.categoryId)} onClick={() => abrirHoja({ tipo: 'movimiento', movimiento: t.type, editar: t })} />
+                  </Deslizable>
+                ))}
+              </div>
+            ))}
+          </section>
+        )}
+        </div>
+
+        <div className="contents lg:flex lg:flex-col lg:gap-5">
         {/* Ritmo del mes */}
         {cargado && !vacio && (
-          <section className="card p-4">
+          <section className="card p-4 order-2 lg:order-none">
             <div className="flex items-baseline justify-between">
               <h2 className="text-[17px] font-extrabold">{nombreMes(ahora, false)}</h2>
               <Enlace onClick={() => navigate('/personal?vista=analisis')}>Estadísticas</Enlace>
@@ -212,45 +278,30 @@ export function PaginaInicio() {
           </section>
         )}
 
-        {/* Últimos movimientos */}
-        {ultimos.length > 0 && (
-          <section className="card px-2 pt-3 pb-1.5">
-            <div className="flex items-baseline justify-between px-2 mb-1">
-              <h2 className="text-[17px] font-extrabold">Movimientos</h2>
-              <Enlace onClick={() => navigate('/personal')}>Ver todo</Enlace>
-            </div>
-            {ultimosPorDia.map(([fecha, lista]) => (
-              <div key={fecha}>
-                <p className="px-2 pt-2 text-[14.5px] font-bold capitalize" style={{ color: 'var(--muted)' }}>
-                  {fechaRelativa(fecha)}
-                </p>
-                {lista.map((t) => (
-                  <Deslizable key={t.id} onEliminar={() => borrarConDeshacer(t)}>
-                    <FilaMovimiento movimiento={t} categoria={mapaCat.get(t.categoryId)} onClick={() => abrirHoja({ tipo: 'movimiento', movimiento: t.type, editar: t })} />
-                  </Deslizable>
-                ))}
-              </div>
-            ))}
-          </section>
+        {/* En qué se va (categorías) */}
+        {cargado && delMes.some((t) => t.type === 'gasto') && (
+          <div className="order-4 lg:order-none">
+            <EnQueSeVa movimientos={delMes} categorias={mapaCat} onVer={() => navigate('/personal?vista=analisis')} />
+          </div>
         )}
 
         {/* Grupos */}
         {saldosGrupos.length > 0 && (
-          <section>
+          <section className="order-5 lg:order-none">
             <div className="flex items-baseline justify-between px-1 mb-2.5">
               <h2 className="text-[17px] font-extrabold">Grupos</h2>
               <Enlace onClick={() => navigate('/grupos')}>Ver todos</Enlace>
             </div>
-            <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 pb-1">
+            <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
               {saldosGrupos.map(({ grupo, saldo }) => (
-                <button key={grupo.id} onClick={() => navigate(`/grupos/${grupo.id}`)} className="card overflow-hidden text-left w-[190px] shrink-0 transition active:scale-[.98]">
-                  <span className="relative block h-16 px-3.5 pt-3 text-white overflow-hidden" style={{ background: degradadoGrupo(grupo.color) }}>
+                <button key={grupo.id} onClick={() => navigate(`/grupos/${grupo.id}`)} className="card overflow-hidden text-left w-[190px] lg:w-auto shrink-0 transition active:scale-[.98] lg:flex lg:items-stretch lg:hover:brightness-[.99]">
+                  <span className="relative block h-16 lg:h-auto lg:w-[46%] lg:py-3 px-3.5 pt-3 text-white overflow-hidden" style={{ background: degradadoGrupo(grupo.color) }}>
                     <span className="absolute -right-2 -bottom-4 text-[56px] opacity-30" aria-hidden>
                       {grupo.emoji}
                     </span>
                     <span className="relative font-extrabold text-[15px] leading-tight line-clamp-2">{grupo.name}</span>
                   </span>
-                  <span className="block px-3.5 py-3">
+                  <span className="block px-3.5 py-3 lg:flex-1 lg:text-right">
                     <span className="block text-[13.5px]" style={{ color: 'var(--muted)' }}>
                       {Math.abs(saldo) < 0.01 ? 'Estáis en paz' : saldo > 0 ? 'Te deben' : 'Debes'}
                     </span>
@@ -264,7 +315,7 @@ export function PaginaInicio() {
 
         {/* Próximos cargos */}
         {proximos.length > 0 && (
-          <section className="card px-2 pt-3 pb-1.5">
+          <section className="card px-2 pt-3 pb-1.5 order-6 lg:order-none">
             <div className="flex items-baseline justify-between px-2 mb-1">
               <h2 className="text-[17px] font-extrabold">Próximos cargos</h2>
               <Enlace onClick={() => navigate('/personal?vista=recurrentes')}>Gestionar</Enlace>
@@ -289,7 +340,7 @@ export function PaginaInicio() {
 
         {/* Huchas */}
         {metas.length > 0 && (
-          <section className="card p-4 space-y-3">
+          <section className="card p-4 space-y-3 order-7 lg:order-none">
             <div className="flex items-baseline justify-between">
               <h2 className="text-[17px] font-extrabold">Huchas</h2>
               <Enlace onClick={() => navigate('/personal?vista=metas')}>Ver huchas</Enlace>
@@ -312,6 +363,7 @@ export function PaginaInicio() {
             ))}
           </section>
         )}
+        </div>
       </Hoja>
 
       {/* Hoja "Más" */}

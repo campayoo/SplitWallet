@@ -22,6 +22,9 @@ import { VistaCalendario } from './components/VistaCalendario'
 import { VistaPresupuestos } from './components/VistaPresupuestos'
 import { VistaRecurrentes } from './components/VistaRecurrentes'
 import { VistaHuchas } from './components/VistaHuchas'
+import { EnQueSeVa } from '../inicio/EnQueSeVa'
+import { Importe } from '../../components/ui'
+import type { Category } from '../../types'
 
 const VISTAS = [
   { id: 'movimientos', texto: 'Movimientos' },
@@ -60,6 +63,8 @@ export function PaginaPersonal() {
   const delMes = useLiveQuery(() => db.transactions.where('date').startsWith(clave).toArray(), [clave]) ?? []
   const resumen = calcularResumen(delMes)
   const cifra = useContador(resumen.totalExpense)
+  const categorias = useLiveQuery(() => db.categories.toArray(), []) ?? []
+  const mapaCat = useMemo(() => new Map<string, Category>(categorias.map((c) => [c.id, c])), [categorias])
 
   return (
     <div>
@@ -110,7 +115,34 @@ export function PaginaPersonal() {
           })}
         </nav>
 
-      {vista === 'movimientos' && <VistaMovimientos mes={mes} />}
+      {vista === 'movimientos' && (
+        <div className="lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-5 lg:items-start">
+          <div className="min-w-0">
+            <VistaMovimientos mes={mes} />
+          </div>
+          {/* En ordenador: resumen del mes al lado de la lista */}
+          <aside className="hidden lg:flex flex-col gap-5 sticky top-6">
+            <EnQueSeVa movimientos={delMes} categorias={mapaCat} titulo={`En qué se va en ${nombreMes(mes, false).toLowerCase()}`} onVer={() => cambiar({ vista: 'analisis' })} />
+            <div className="card p-4 grid grid-cols-3 gap-2 text-center">
+              {[
+                { t: 'Gastos', v: resumen.totalExpense, tono: undefined },
+                { t: 'Ingresos', v: resumen.totalIncome, tono: 'in' as const },
+                { t: 'Balance', v: resumen.balance, tono: resumen.balance >= 0 ? ('in' as const) : ('out' as const) },
+              ].map((x) => (
+                <div key={x.t} className="rounded-2xl p-2.5" style={{ background: 'var(--surface-2)' }}>
+                  <p className="text-[13px] font-semibold" style={{ color: 'var(--muted)' }}>
+                    {x.t}
+                  </p>
+                  <Importe valor={x.v} tono={x.tono} className="font-extrabold text-[15.5px]" />
+                </div>
+              ))}
+            </div>
+            <p className="text-[13.5px] px-1" style={{ color: 'var(--faint)' }}>
+              Atajos: <b>N</b> para añadir · <b>Ctrl K</b> para buscar
+            </p>
+          </aside>
+        </div>
+      )}
       {vista === 'calendario' && <VistaCalendario mes={mes} />}
       {vista === 'analisis' && <VistaAnalisis mes={mes} />}
       {vista === 'presupuestos' && <VistaPresupuestos mes={mes} />}

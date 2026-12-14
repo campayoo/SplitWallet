@@ -146,119 +146,7 @@ export function PaginaGrupo() {
     }
   }
 
-  return (
-    <div>
-      <Hero fondo={degradadoGrupo(grupo.color)} luces={['#ffffff', grupo.color, '#2EE6A6']}>
-        <span className="absolute -right-6 -bottom-10 text-[190px] leading-none opacity-[.18] pointer-events-none select-none" aria-hidden>
-          {grupo.emoji}
-        </span>
-        <div className="relative px-4 md:px-6">
-          <div className="flex items-center justify-between gap-2">
-            <button onClick={() => navigate('/grupos')} aria-label="Volver a grupos" className="grid place-items-center w-10 h-10 rounded-full" style={{ background: 'rgba(255,255,255,.22)' }}>
-              <ChevronLeft size={22} />
-            </button>
-            <div className="flex gap-2">
-              <button onClick={compartir} aria-label="Compartir resumen" title="Compartir resumen" className="grid place-items-center w-10 h-10 rounded-full" style={{ background: 'rgba(255,255,255,.22)' }}>
-                <Share2 size={18} />
-              </button>
-              {editable && (
-                <button onClick={() => setEditar(true)} aria-label="Editar grupo" title="Editar grupo" className="grid place-items-center w-10 h-10 rounded-full" style={{ background: 'rgba(255,255,255,.22)' }}>
-                  <Pencil size={18} />
-                </button>
-              )}
-            </div>
-          </div>
-          <h1 ref={refTitulo} className="text-[28px] font-extrabold tracking-tight leading-tight mt-4 truncate">{grupo.name}</h1>
-          <div className="flex items-center gap-2 mt-2">
-            <div className="flex -space-x-2">
-              {grupo.members.slice(0, 6).map((m) => (
-                <Avatar key={m.id} nombre={m.name} foto={foto(m, grupo.meId)} tam={28} borde="rgba(255,255,255,.9)" />
-              ))}
-            </div>
-            <span className="text-[14.5px] font-semibold text-[color:var(--h-muted)]">{grupo.members.length} personas</span>
-            {compartido && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[12.5px] font-bold" style={{ background: 'rgba(255,255,255,.22)' }}>
-                <Cloud size={13} /> Compartido
-              </span>
-            )}
-          </div>
-          <p className="text-[15px] font-semibold text-[color:var(--h-muted)] mt-6">{Math.abs(miSaldo) < 0.01 ? 'Estás en paz' : miSaldo > 0 ? 'Te deben' : 'Debes'}</p>
-          <div className="mt-1">
-            <CifraGrande valor={cifra} tam={52} />
-          </div>
-          <p className="text-[14.5px] font-semibold text-[color:var(--h-muted)] mt-2">
-            Gasto del grupo {ocultarImportes ? '•••' : dinero(total)} · Te ha costado {ocultarImportes ? '•••' : dinero(miGasto)}
-          </p>
-          <div className="flex gap-2 mt-5">
-            <button
-              onClick={() => abrirHoja({ tipo: 'gastoGrupo', grupoId: grupo.id })}
-              disabled={grupo.archived}
-              className="flex items-center gap-1.5 px-4 min-h-11 rounded-full bg-[var(--h-btn-bg)] text-[color:var(--h-btn-fg)] font-extrabold text-[15px] disabled:opacity-50 transition active:scale-95"
-            >
-              <Plus size={18} strokeWidth={2.6} /> Añadir gasto
-            </button>
-            {pagos.length > 0 && (
-              <button onClick={() => setVista('saldos')} className="px-4 min-h-11 rounded-full font-extrabold text-[15px] transition active:scale-95" style={{ background: 'rgba(255,255,255,.22)' }}>
-                Saldar
-              </button>
-            )}
-          </div>
-        </div>
-      </Hero>
-
-      <Hoja>
-      <Segmentado
-        etiqueta="Vista del grupo"
-        valor={vista}
-        onCambiar={setVista}
-        opciones={[
-          { valor: 'gastos', texto: `Gastos (${gastos.filter((g) => !g.isSettlement).length})` },
-          { valor: 'saldos', texto: 'Saldos' },
-        ]}
-      />
-
-      {vista === 'gastos' && (
-        <div className="space-y-6">
-          <ResumenMes grupo={grupo} gastos={gastos} />
-          <GastosFijos grupo={grupo} />
-        </div>
-      )}
-
-      {vista === 'gastos' &&
-        (ordenados.length === 0 ? (
-          <Vacio icono={<Receipt size={26} />} titulo="Sin gastos todavía" texto="Apunta el primero: quién pagó, cuánto y entre quiénes se reparte." />
-        ) : (
-          <div className="space-y-4">
-            {porDia.map(([fecha, lista]) => (
-              <section key={fecha}>
-                <h4 className="px-2 mb-1.5 text-[14.5px] font-semibold capitalize" style={{ color: 'var(--muted)' }}>
-                  {fechaRelativa(fecha)}
-                </h4>
-                <div className="card p-1.5">
-                  {lista.map((g) => (
-                    <FilaGasto
-                      key={g.id}
-                      gasto={g}
-                      meId={grupo.meId}
-                      nombres={nombres}
-                      autor={nombreAutor(g.autor)}
-                      onClick={async () => {
-                        if (!puedoEditarGasto(grupo, g)) return avisar(`Solo ${nombreAutor(g.autor) ?? 'quien lo añadió'} puede cambiar este gasto`)
-                        if (!g.isSettlement) return abrirHoja({ tipo: 'gastoGrupo', grupoId: grupo.id, editar: g })
-                        if (await confirmar({ titulo: 'Anular pago', texto: 'Se borrará este pago y los saldos volverán a como estaban.', confirmar: 'Anular pago', peligro: true })) {
-                          await db.groupExpenses.delete(g.id)
-                          avisar('Pago anulado', () => db.groupExpenses.put(g))
-                        }
-                      }}
-                    />
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-        ))}
-
-      {vista === 'saldos' && (
+  const panelSaldos = (
         <div className="space-y-6">
           <div className="card p-4 space-y-3.5">
             {grupo.members.map((m) => {
@@ -332,7 +220,128 @@ export function PaginaGrupo() {
             )}
           </section>
         </div>
+  )
+
+  return (
+    <div>
+      <Hero fondo={degradadoGrupo(grupo.color)} luces={['#ffffff', grupo.color, '#2EE6A6']}>
+        <span className="absolute -right-6 -bottom-10 text-[190px] leading-none opacity-[.18] pointer-events-none select-none" aria-hidden>
+          {grupo.emoji}
+        </span>
+        <div className="relative px-4 md:px-6">
+          <div className="flex items-center justify-between gap-2">
+            <button onClick={() => navigate('/grupos')} aria-label="Volver a grupos" className="grid place-items-center w-10 h-10 rounded-full" style={{ background: 'rgba(255,255,255,.22)' }}>
+              <ChevronLeft size={22} />
+            </button>
+            <div className="flex gap-2">
+              <button onClick={compartir} aria-label="Compartir resumen" title="Compartir resumen" className="grid place-items-center w-10 h-10 rounded-full" style={{ background: 'rgba(255,255,255,.22)' }}>
+                <Share2 size={18} />
+              </button>
+              {editable && (
+                <button onClick={() => setEditar(true)} aria-label="Editar grupo" title="Editar grupo" className="grid place-items-center w-10 h-10 rounded-full" style={{ background: 'rgba(255,255,255,.22)' }}>
+                  <Pencil size={18} />
+                </button>
+              )}
+            </div>
+          </div>
+          <h1 ref={refTitulo} className="text-[28px] font-extrabold tracking-tight leading-tight mt-4 truncate">{grupo.name}</h1>
+          <div className="flex items-center gap-2 mt-2">
+            <div className="flex -space-x-2">
+              {grupo.members.slice(0, 6).map((m) => (
+                <Avatar key={m.id} nombre={m.name} foto={foto(m, grupo.meId)} tam={28} borde="rgba(255,255,255,.9)" />
+              ))}
+            </div>
+            <span className="text-[14.5px] font-semibold text-[color:var(--h-muted)]">{grupo.members.length} personas</span>
+            {compartido && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[12.5px] font-bold" style={{ background: 'rgba(255,255,255,.22)' }}>
+                <Cloud size={13} /> Compartido
+              </span>
+            )}
+          </div>
+          <p className="text-[15px] font-semibold text-[color:var(--h-muted)] mt-6">{Math.abs(miSaldo) < 0.01 ? 'Estás en paz' : miSaldo > 0 ? 'Te deben' : 'Debes'}</p>
+          <div className="mt-1">
+            <CifraGrande valor={cifra} tam={52} />
+          </div>
+          <p className="text-[14.5px] font-semibold text-[color:var(--h-muted)] mt-2">
+            Gasto del grupo {ocultarImportes ? '•••' : dinero(total)} · Te ha costado {ocultarImportes ? '•••' : dinero(miGasto)}
+          </p>
+          <div className="flex gap-2 mt-5">
+            <button
+              onClick={() => abrirHoja({ tipo: 'gastoGrupo', grupoId: grupo.id })}
+              disabled={grupo.archived}
+              className="flex items-center gap-1.5 px-4 min-h-11 rounded-full bg-[var(--h-btn-bg)] text-[color:var(--h-btn-fg)] font-extrabold text-[15px] disabled:opacity-50 transition active:scale-95"
+            >
+              <Plus size={18} strokeWidth={2.6} /> Añadir gasto
+            </button>
+            {pagos.length > 0 && (
+              <button onClick={() => setVista('saldos')} className="px-4 min-h-11 rounded-full font-extrabold text-[15px] transition active:scale-95" style={{ background: 'rgba(255,255,255,.22)' }}>
+                Saldar
+              </button>
+            )}
+          </div>
+        </div>
+      </Hero>
+
+      <Hoja className="lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-5 lg:items-start">
+      <div className="space-y-4 min-w-0">
+      <div className="lg:hidden">
+      <Segmentado
+        etiqueta="Vista del grupo"
+        valor={vista}
+        onCambiar={setVista}
+        opciones={[
+          { valor: 'gastos', texto: `Gastos (${gastos.filter((g) => !g.isSettlement).length})` },
+          { valor: 'saldos', texto: 'Saldos' },
+        ]}
+      />
+      </div>
+
+      {vista === 'gastos' && (
+        <div className="space-y-6 lg:hidden">
+          <ResumenMes grupo={grupo} gastos={gastos} />
+          <GastosFijos grupo={grupo} />
+        </div>
       )}
+
+      <div className={vista === 'gastos' ? 'space-y-4' : 'hidden lg:block space-y-4'}>
+      <h2 className="hidden lg:block text-[17px] font-extrabold px-1">Gastos ({gastos.filter((g) => !g.isSettlement).length})</h2>
+      {ordenados.length === 0 ? (
+          <Vacio icono={<Receipt size={26} />} titulo="Sin gastos todavía" texto="Apunta el primero: quién pagó, cuánto y entre quiénes se reparte." />
+        ) : (
+          <div className="space-y-4">
+            {porDia.map(([fecha, lista]) => (
+              <section key={fecha}>
+                <h4 className="px-2 mb-1.5 text-[14.5px] font-semibold capitalize" style={{ color: 'var(--muted)' }}>
+                  {fechaRelativa(fecha)}
+                </h4>
+                <div className="card p-1.5">
+                  {lista.map((g) => (
+                    <FilaGasto
+                      key={g.id}
+                      gasto={g}
+                      meId={grupo.meId}
+                      nombres={nombres}
+                      autor={nombreAutor(g.autor)}
+                      onClick={async () => {
+                        if (!puedoEditarGasto(grupo, g)) return avisar(`Solo ${nombreAutor(g.autor) ?? 'quien lo añadió'} puede cambiar este gasto`)
+                        if (!g.isSettlement) return abrirHoja({ tipo: 'gastoGrupo', grupoId: grupo.id, editar: g })
+                        if (await confirmar({ titulo: 'Anular pago', texto: 'Se borrará este pago y los saldos volverán a como estaban.', confirmar: 'Anular pago', peligro: true })) {
+                          await db.groupExpenses.delete(g.id)
+                          avisar('Pago anulado', () => db.groupExpenses.put(g))
+                        }
+                      }}
+                    />
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
+
+
+      </div>
+
+      {vista === 'saldos' && <div className="lg:hidden">{panelSaldos}</div>}
 
       {/* Acciones del grupo */}
       <div className={`grid gap-2 pt-2 ${usuario && editable ? 'grid-cols-4' : 'grid-cols-3'}`}>
@@ -367,6 +376,15 @@ export function PaginaGrupo() {
         )}
       </div>
 
+
+      </div>
+
+      {/* En ordenador: resumen, gastos fijos y saldos a la derecha */}
+      <aside className="hidden lg:flex flex-col gap-6 sticky top-6">
+        <ResumenMes grupo={grupo} gastos={gastos} />
+        <GastosFijos grupo={grupo} />
+        {panelSaldos}
+      </aside>
       </Hoja>
 
       <FormularioGrupo abierto={editar} editar={grupo} onCerrar={() => setEditar(false)} />

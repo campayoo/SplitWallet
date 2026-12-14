@@ -15,6 +15,11 @@
 -- puede leer y tocar lo que le corresponde.
 -- =====================================================================
 
+-- Funciones internas de las reglas: en un esquema que la API no publica
+create schema if not exists privado;
+revoke all on schema privado from public, anon;
+grant usage on schema privado to authenticated;
+
 -- ---------- PERFILES ----------
 create table if not exists public.perfiles (
   id uuid primary key references auth.users on delete cascade,
@@ -81,7 +86,7 @@ create table if not exists public.amistades (
 );
 create unique index if not exists amistades_par on public.amistades (least(de, para), greatest(de, para));
 
-create or replace function public.son_amigos(x uuid, y uuid) returns boolean
+create or replace function privado.son_amigos(x uuid, y uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from amistades
     where estado = 'aceptada' and ((de = x and para = y) or (de = y and para = x)));
@@ -103,21 +108,21 @@ create table if not exists public.grupo_usuarios (
   primary key (grupo, usuario)
 );
 
-create or replace function public.es_miembro(g text) returns boolean
+create or replace function privado.es_miembro(g text) returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from grupo_usuarios where grupo = g and usuario = auth.uid());
+  select exists (select 1 from grupo_usuarios where grupo = g and usuario = (select auth.uid()));
 $$;
 
-create or replace function public.es_creador(g text) returns boolean
+create or replace function privado.es_creador(g text) returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from grupos where id = g and creador = auth.uid());
+  select exists (select 1 from grupos where id = g and creador = (select auth.uid()));
 $$;
 
 -- Comparten algún grupo (para ver el perfil y el Bizum de los del grupo)
-create or replace function public.comparten_grupo(x uuid) returns boolean
+create or replace function privado.comparten_grupo(x uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from grupo_usuarios a join grupo_usuarios b on a.grupo = b.grupo
-                 where a.usuario = auth.uid() and b.usuario = x);
+                 where a.usuario = (select auth.uid()) and b.usuario = x);
 $$;
 
 -- El creador entra solo en su grupo
@@ -165,7 +170,7 @@ create index if not exists datos_personales_act on public.datos_personales (usua
 
 -- «actualizado» lo pone siempre el servidor (sirve para pedir solo lo nuevo)
 create or replace function public.marcar_actualizado() returns trigger
-language plpgsql as $$ begin new.actualizado := clock_timestamp(); return new; end $$;
+language plpgsql set search_path = '' as $$ begin new.actualizado := clock_timestamp(); return new; end $$;
 do $$
 declare t text;
 begin
@@ -174,6 +179,22 @@ begin
     execute format('create trigger marcar_act before insert or update on public.%I for each row execute function public.marcar_actualizado()', t);
   end loop;
 end $$;
+
+-- Índices para que las reglas y las búsquedas vayan rápidas
+create index if not exists amistades_de on public.amistades (de);
+create index if not exists amistades_para on public.amistades (para);
+create index if not exists grupos_creador on public.grupos (creador);
+create index if not exists grupo_usuarios_usuario on public.grupo_usuarios (usuario);
+create index if not exists gastos_grupo_autor on public.gastos_grupo (autor);
+create index if not exists gastos_fijos_grupo on public.gastos_fijos (grupo, actualizado);
+create index if not exists gastos_fijos_autor on public.gastos_fijos (autor);
+
+-- Permisos de la API: solo usuarios con sesión (y siempre filtrados por las reglas RLS)
+grant usage on schema public to authenticated, anon;
+grant select, insert, update, delete on public.perfiles, public.amistades, public.grupos, public.grupo_usuarios,
+  public.gastos_grupo, public.gastos_fijos, public.datos_personales to authenticated;
+revoke all on public.perfiles, public.amistades, public.grupos, public.grupo_usuarios,
+  public.gastos_grupo, public.gastos_fijos, public.datos_personales from anon;
 
 -- =====================================================================
 -- SEGURIDAD (RLS)
@@ -189,67 +210,67 @@ alter table public.datos_personales enable row level security;
 -- Perfiles: te ves tú, tus amigos, quien te ha enviado/recibido solicitud y los de tus grupos
 drop policy if exists perfiles_ver on public.perfiles;
 create policy perfiles_ver on public.perfiles for select to authenticated using (
-  id = auth.uid()
-  or exists (select 1 from amistades a where (a.de = auth.uid() and a.para = perfiles.id) or (a.para = auth.uid() and a.de = perfiles.id))
-  or comparten_grupo(id)
+  id = (select auth.uid())
+  or exists (select 1 from amistades a where (a.de = (select auth.uid()) and a.para = perfiles.id) or (a.para = (select auth.uid()) and a.de = perfiles.id))
+  or privado.comparten_grupo(id)
 );
 drop policy if exists perfiles_editar on public.perfiles;
 create policy perfiles_editar on public.perfiles for update to authenticated
-  using (id = auth.uid()) with check (id = auth.uid());
+  using (id = (select auth.uid())) with check (id = (select auth.uid()));
 
 -- Amistades: solo lees las tuyas; se crean y aceptan con las funciones de abajo
 drop policy if exists amistades_ver on public.amistades;
 create policy amistades_ver on public.amistades for select to authenticated
-  using (de = auth.uid() or para = auth.uid());
+  using (de = (select auth.uid()) or para = (select auth.uid()));
 drop policy if exists amistades_borrar on public.amistades;
 create policy amistades_borrar on public.amistades for delete to authenticated
-  using (de = auth.uid() or para = auth.uid());
+  using (de = (select auth.uid()) or para = (select auth.uid()));
 
 -- Grupos
 drop policy if exists grupos_ver on public.grupos;
-create policy grupos_ver on public.grupos for select to authenticated using (es_miembro(id) or creador = auth.uid());
+create policy grupos_ver on public.grupos for select to authenticated using (privado.es_miembro(id) or creador = (select auth.uid()));
 drop policy if exists grupos_crear on public.grupos;
-create policy grupos_crear on public.grupos for insert to authenticated with check (creador = auth.uid());
+create policy grupos_crear on public.grupos for insert to authenticated with check (creador = (select auth.uid()));
 drop policy if exists grupos_editar on public.grupos;
 create policy grupos_editar on public.grupos for update to authenticated
-  using (creador = auth.uid()) with check (creador = auth.uid());
+  using (creador = (select auth.uid())) with check (creador = (select auth.uid()));
 
 drop policy if exists gu_ver on public.grupo_usuarios;
-create policy gu_ver on public.grupo_usuarios for select to authenticated using (es_miembro(grupo));
+create policy gu_ver on public.grupo_usuarios for select to authenticated using (privado.es_miembro(grupo));
 -- El creador añade a sus amigos
 drop policy if exists gu_anadir on public.grupo_usuarios;
 create policy gu_anadir on public.grupo_usuarios for insert to authenticated
-  with check (es_creador(grupo) and (usuario = auth.uid() or son_amigos(auth.uid(), usuario)));
+  with check (privado.es_creador(grupo) and (usuario = (select auth.uid()) or privado.son_amigos((select auth.uid()), usuario)));
 -- El creador echa a alguien; cualquiera puede salirse
 drop policy if exists gu_quitar on public.grupo_usuarios;
 create policy gu_quitar on public.grupo_usuarios for delete to authenticated
-  using (usuario = auth.uid() or es_creador(grupo));
+  using (usuario = (select auth.uid()) or privado.es_creador(grupo));
 
 -- Gastos: todos los del grupo ven y añaden; cada uno edita los suyos (el creador, todos)
 drop policy if exists gg_ver on public.gastos_grupo;
-create policy gg_ver on public.gastos_grupo for select to authenticated using (es_miembro(grupo));
+create policy gg_ver on public.gastos_grupo for select to authenticated using (privado.es_miembro(grupo));
 drop policy if exists gg_crear on public.gastos_grupo;
 create policy gg_crear on public.gastos_grupo for insert to authenticated
-  with check (es_miembro(grupo) and autor = auth.uid());
+  with check (privado.es_miembro(grupo) and autor = (select auth.uid()));
 drop policy if exists gg_editar on public.gastos_grupo;
 create policy gg_editar on public.gastos_grupo for update to authenticated
-  using (es_miembro(grupo) and (autor = auth.uid() or es_creador(grupo)))
-  with check (es_miembro(grupo));
+  using (privado.es_miembro(grupo) and (autor = (select auth.uid()) or privado.es_creador(grupo)))
+  with check (privado.es_miembro(grupo));
 
 drop policy if exists gf_ver on public.gastos_fijos;
-create policy gf_ver on public.gastos_fijos for select to authenticated using (es_miembro(grupo));
+create policy gf_ver on public.gastos_fijos for select to authenticated using (privado.es_miembro(grupo));
 drop policy if exists gf_crear on public.gastos_fijos;
 create policy gf_crear on public.gastos_fijos for insert to authenticated
-  with check (es_miembro(grupo) and autor = auth.uid());
+  with check (privado.es_miembro(grupo) and autor = (select auth.uid()));
 drop policy if exists gf_editar on public.gastos_fijos;
 create policy gf_editar on public.gastos_fijos for update to authenticated
-  using (es_miembro(grupo) and (autor = auth.uid() or es_creador(grupo)))
-  with check (es_miembro(grupo));
+  using (privado.es_miembro(grupo) and (autor = (select auth.uid()) or privado.es_creador(grupo)))
+  with check (privado.es_miembro(grupo));
 
 -- Datos personales: solo los tuyos
 drop policy if exists dp_todo on public.datos_personales;
 create policy dp_todo on public.datos_personales for all to authenticated
-  using (usuario = auth.uid()) with check (usuario = auth.uid());
+  using (usuario = (select auth.uid())) with check (usuario = (select auth.uid()));
 
 -- =====================================================================
 -- FUNCIONES (se llaman desde la app con /rest/v1/rpc/…)
@@ -261,7 +282,7 @@ returns table (id uuid, usuario text, nombre text, foto_url text)
 language sql stable security definer set search_path = public as $$
   select p.id, p.usuario, p.nombre, p.foto_url
   from perfiles p left join auth.users u on u.id = p.id
-  where p.id <> auth.uid() and (
+  where p.id <> (select auth.uid()) and (
     p.usuario = lower(ltrim(trim(q), '@'))
     or p.codigo = upper(replace(trim(q), '-', ''))
     or (p.buscable_correo and lower(u.email) = lower(trim(q)))
@@ -280,18 +301,18 @@ create or replace function public.solicitar_amistad(destino uuid) returns text
 language plpgsql security definer set search_path = public as $$
 declare fila amistades;
 begin
-  if auth.uid() is null or destino = auth.uid() then return 'no'; end if;
+  if (select auth.uid()) is null or destino = (select auth.uid()) then return 'no'; end if;
   select * into fila from amistades
-    where least(de, para) = least(auth.uid(), destino) and greatest(de, para) = greatest(auth.uid(), destino);
+    where least(de, para) = least((select auth.uid()), destino) and greatest(de, para) = greatest((select auth.uid()), destino);
   if found then
     if fila.estado = 'aceptada' then return 'ya_amigos'; end if;
-    if fila.para = auth.uid() then
+    if fila.para = (select auth.uid()) then
       update amistades set estado = 'aceptada' where id = fila.id;
       return 'aceptada';
     end if;
     return 'pendiente';
   end if;
-  insert into amistades (de, para) values (auth.uid(), destino);
+  insert into amistades (de, para) values ((select auth.uid()), destino);
   return 'enviada';
 end $$;
 
@@ -299,9 +320,9 @@ create or replace function public.responder_amistad(solicitud uuid, aceptar bool
 language plpgsql security definer set search_path = public as $$
 begin
   if aceptar then
-    update amistades set estado = 'aceptada' where id = solicitud and para = auth.uid();
+    update amistades set estado = 'aceptada' where id = solicitud and para = (select auth.uid());
   else
-    delete from amistades where id = solicitud and para = auth.uid();
+    delete from amistades where id = solicitud and para = (select auth.uid());
   end if;
 end $$;
 
@@ -311,8 +332,8 @@ language plpgsql security definer set search_path = public as $$
 declare otro uuid;
 begin
   select id into otro from perfiles where codigo = upper(replace(trim(c), '-', ''));
-  if otro is null or otro = auth.uid() then return null; end if;
-  insert into amistades (de, para, estado) values (otro, auth.uid(), 'aceptada')
+  if otro is null or otro = (select auth.uid()) then return null; end if;
+  insert into amistades (de, para, estado) values (otro, (select auth.uid()), 'aceptada')
   on conflict ((least(de, para)), (greatest(de, para))) do update set estado = 'aceptada';
   return otro;
 end $$;
@@ -330,13 +351,13 @@ language plpgsql security definer set search_path = public as $$
 declare g grupos; yo perfiles;
 begin
   select * into g from grupos where codigo = upper(trim(c)) and not borrado;
-  if not found or auth.uid() is null then return null; end if;
-  select * into yo from perfiles where id = auth.uid();
-  insert into grupo_usuarios (grupo, usuario) values (g.id, auth.uid()) on conflict do nothing;
-  if not exists (select 1 from jsonb_array_elements(g.datos->'members') m where m->>'userId' = auth.uid()::text) then
+  if not found or (select auth.uid()) is null then return null; end if;
+  select * into yo from perfiles where id = (select auth.uid());
+  insert into grupo_usuarios (grupo, usuario) values (g.id, (select auth.uid())) on conflict do nothing;
+  if not exists (select 1 from jsonb_array_elements(g.datos->'members') m where m->>'userId' = (select auth.uid())::text) then
     update grupos set datos = jsonb_set(datos, '{members}',
       coalesce(datos->'members', '[]') || jsonb_build_array(jsonb_build_object(
-        'id', auth.uid()::text, 'name', coalesce(nullif(yo.nombre, ''), yo.usuario), 'userId', auth.uid()::text)))
+        'id', (select auth.uid())::text, 'name', coalesce(nullif(yo.nombre, ''), yo.usuario), 'userId', (select auth.uid())::text)))
     where id = g.id;
   end if;
   return g.id;
@@ -348,9 +369,15 @@ end $$;
 -- Salir de un grupo
 create or replace function public.salir_grupo(g text) returns void
 language sql security definer set search_path = public as $$
-  delete from grupo_usuarios where grupo = g and usuario = auth.uid();
+  delete from grupo_usuarios where grupo = g and usuario = (select auth.uid());
 $$;
 
+revoke execute on function privado.son_amigos, privado.es_miembro, privado.es_creador, privado.comparten_grupo from public, anon;
+grant execute on function privado.son_amigos, privado.es_miembro, privado.es_creador, privado.comparten_grupo to authenticated;
+revoke execute on function public.crear_perfil, public.alta_creador, public.marcar_actualizado from anon, authenticated, public;
+revoke execute on function public.buscar_perfil, public.perfil_por_codigo, public.solicitar_amistad,
+  public.responder_amistad, public.aceptar_invitacion, public.grupo_por_codigo, public.unirse_grupo,
+  public.salir_grupo from anon, public;
 grant execute on function public.buscar_perfil, public.perfil_por_codigo, public.solicitar_amistad,
   public.responder_amistad, public.aceptar_invitacion, public.grupo_por_codigo, public.unirse_grupo,
   public.salir_grupo to authenticated;
@@ -358,15 +385,17 @@ grant execute on function public.buscar_perfil, public.perfil_por_codigo, public
 -- =====================================================================
 -- FOTOS DE PERFIL (Storage)
 -- =====================================================================
-insert into storage.buckets (id, name, public) values ('fotos', 'fotos', true)
-on conflict (id) do update set public = true;
+-- Público para poder enseñar la foto; máximo 2 MB y solo imágenes
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('fotos', 'fotos', true, 2097152, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update set public = true, file_size_limit = 2097152, allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp'];
 
 drop policy if exists fotos_subir on storage.objects;
 create policy fotos_subir on storage.objects for insert to authenticated
-  with check (bucket_id = 'fotos' and (storage.foldername(name))[1] = auth.uid()::text);
+  with check (bucket_id = 'fotos' and (storage.foldername(name))[1] = (select auth.uid())::text);
 drop policy if exists fotos_cambiar on storage.objects;
 create policy fotos_cambiar on storage.objects for update to authenticated
-  using (bucket_id = 'fotos' and (storage.foldername(name))[1] = auth.uid()::text);
+  using (bucket_id = 'fotos' and (storage.foldername(name))[1] = (select auth.uid())::text);
 drop policy if exists fotos_borrar on storage.objects;
 create policy fotos_borrar on storage.objects for delete to authenticated
-  using (bucket_id = 'fotos' and (storage.foldername(name))[1] = auth.uid()::text);
+  using (bucket_id = 'fotos' and (storage.foldername(name))[1] = (select auth.uid())::text);

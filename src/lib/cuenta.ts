@@ -9,8 +9,10 @@
  */
 import { useSyncExternalStore } from 'react'
 
-const SUPABASE_URL = ''
-const SUPABASE_CLAVE = ''
+const SUPABASE_URL = 'https://kgxwbhxqwkshempdthuu.supabase.co'
+// Clave «anon» (pública a propósito: la seguridad está en las reglas RLS de supabase/esquema.sql)
+const SUPABASE_CLAVE =
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtneHdiaHhxd2tzaGVtcGR0aHV1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NjYyMDMsImV4cCI6MjExMjU0MjIwM30.uy4TMArtomCJoTiR_P-9ZtUCt37ceJGhmScFvFEqRbE'
 
 // Vite sustituye estas dos expresiones al compilar (variables de entorno de Vercel)
 const ENV_URL: string | undefined = import.meta.env.VITE_SUPABASE_URL

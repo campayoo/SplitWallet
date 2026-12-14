@@ -44,8 +44,9 @@ export function PaginaPerfil() {
     <div className="space-y-5">
       <CabeceraPagina titulo="Perfil" />
 
+      <div className="space-y-5 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-6 lg:items-start">
       {/* Tarjeta de perfil */}
-      <section className="card overflow-hidden anim-hero">
+      <section className="card overflow-hidden anim-hero lg:sticky lg:top-6">
         <div className="h-[104px] relative" style={{ background: PORTADAS[perfil.portada] ?? PORTADAS.violeta }} aria-hidden>
           <div className="absolute inset-0" style={{ background: 'radial-gradient(circle at 85% 15%, rgba(255,255,255,.35), transparent 45%)' }} />
         </div>
@@ -92,6 +93,7 @@ export function PaginaPerfil() {
         </div>
       </section>
 
+      <div className="space-y-5 min-w-0">
       {usuario ? (
         <>
           <section className="card overflow-hidden divide-y" style={{ borderColor: 'var(--line)' }}>
@@ -143,6 +145,8 @@ export function PaginaPerfil() {
       <section className="card overflow-hidden">
         <Fila icono={<Settings size={19} />} texto="Ajustes de la app" onClick={() => navigate('/ajustes')} />
       </section>
+      </div>
+      </div>
 
       <EditorFoto abierto={editorFoto} onCerrar={() => setEditorFoto(false)} hayFoto={!!perfil.foto} fotoGoogle={usuario?.foto} onGuardar={async (f) => {
         await guardarPerfil({ foto: f })
@@ -429,7 +433,10 @@ function Acceso() {
         )}
       </form>
       <p className="text-[14px] px-1" style={{ color: 'var(--faint)' }}>
-        Sin cuenta puedes usar la app igual: todo se guarda en este dispositivo.
+        Sin cuenta puedes usar la app igual: todo se guarda en este dispositivo.{' '}
+        <a href="/privacidad" className="underline">
+          Privacidad
+        </a>
       </p>
     </section>
   )

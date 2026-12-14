@@ -16,7 +16,7 @@ export default defineConfig({
       srcDir: 'src',
       filename: 'sw.ts',
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'icons/*.png', 'robots.txt'],
+      includeAssets: ['favicon.ico', 'icons/*.png', 'icons/icono.svg', 'robots.txt'],
       
       // Manifiesto de la PWA — es lo que el navegador lee para saber
       // cómo instalar la app y cómo mostrarla
@@ -34,15 +34,15 @@ export default defineConfig({
         id: '/',
         categories: ['finance', 'productivity', 'lifestyle'],
         icons: [
-          { src: '/icons/icon-192x192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/icons/icon-512x512.png', sizes: '512x512', type: 'image/png' },
-          { src: '/icons/icon-maskable-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: '/icons/icon-192x192.png?v=2', sizes: '192x192', type: 'image/png' },
+          { src: '/icons/icon-512x512.png?v=2', sizes: '512x512', type: 'image/png' },
+          { src: '/icons/icon-maskable-512x512.png?v=2', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
         // Accesos directos al mantener pulsado el icono (Android)
         shortcuts: [
-          { name: 'Nuevo gasto', short_name: 'Gasto', url: '/?accion=gasto', icons: [{ src: '/icons/icon-192x192.png', sizes: '192x192' }] },
-          { name: 'Nuevo ingreso', short_name: 'Ingreso', url: '/?accion=ingreso', icons: [{ src: '/icons/icon-192x192.png', sizes: '192x192' }] },
-          { name: 'Gasto compartido', short_name: 'Compartido', url: '/?accion=grupo', icons: [{ src: '/icons/icon-192x192.png', sizes: '192x192' }] },
+          { name: 'Nuevo gasto', short_name: 'Gasto', url: '/?accion=gasto', icons: [{ src: '/icons/icon-192x192.png?v=2', sizes: '192x192' }] },
+          { name: 'Nuevo ingreso', short_name: 'Ingreso', url: '/?accion=ingreso', icons: [{ src: '/icons/icon-192x192.png?v=2', sizes: '192x192' }] },
+          { name: 'Gasto compartido', short_name: 'Compartido', url: '/?accion=grupo', icons: [{ src: '/icons/icon-192x192.png?v=2', sizes: '192x192' }] },
         ],
       },
 

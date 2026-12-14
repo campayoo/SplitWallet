@@ -77,7 +77,7 @@ export function PaginaGrupos() {
 
       {activos.length > 0 && (
         <>
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {activos.map(({ g, saldo, total, n }) => (
               <button key={g.id} onClick={() => navigate(`/grupos/${g.id}`)} className="card overflow-hidden text-left transition active:scale-[.99]">
                 <span className="relative block h-3" style={{ background: degradadoGrupo(g.color) }} aria-hidden />

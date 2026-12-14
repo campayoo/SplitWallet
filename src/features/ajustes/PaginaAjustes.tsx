@@ -68,8 +68,10 @@ export function PaginaAjustes() {
   }
 
   return (
-    <div className="space-y-7">
-      <CabeceraPagina titulo="Ajustes" />
+    <div className="space-y-7 lg:space-y-0 lg:columns-2 lg:gap-6 [&>*]:break-inside-avoid lg:[&>*]:mb-7">
+      <div className="lg:[column-span:all]">
+        <CabeceraPagina titulo="Ajustes" />
+      </div>
 
       <Grupo titulo="Perfil">
         <button onClick={() => navigate('/perfil')} className="w-full flex items-center gap-3 px-4 min-h-14 py-2 text-left active:bg-[var(--surface-2)]">

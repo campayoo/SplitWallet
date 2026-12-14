@@ -5,7 +5,8 @@
  * - Al hacer scroll, el título grande se convierte en una barra compacta (estilo iOS)
  */
 import { useEffect, type ReactNode } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { abrirHoja } from '../../lib/acciones'
 import { BarraNavegacion, BarraLateral } from './BarraNavegacion'
 import { useTituloCompacto, useTituloCompactoEstado } from '../../lib/efectos'
 
@@ -13,16 +14,43 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
   // la página entera hace scroll: al cambiar de pantalla se vuelve arriba
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }) }, [pathname])
+  useAtajosTeclado()
   return (
     <div className="min-h-dvh flex">
       <BarraLateral />
       <BarraCompacta />
       <main key={pathname} id="contenido" className="flex-1 min-w-0 pb-[calc(110px+env(safe-area-inset-bottom))] md:pb-10">
-        <div className="max-w-3xl xl:max-w-5xl mx-auto w-full px-4 sm:px-6 md:px-10 anim-pagina">{children}</div>
+        <div className="max-w-3xl lg:max-w-6xl mx-auto w-full px-4 sm:px-6 md:px-8 xl:px-10 anim-pagina">{children}</div>
       </main>
       <BarraNavegacion />
     </div>
   )
+}
+
+/** Atajos en ordenador: N añade, Ctrl+K o / busca */
+function useAtajosTeclado() {
+  const navigate = useNavigate()
+  useEffect(() => {
+    const alPulsar = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null
+      if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        navigate('/personal?buscar=1')
+      } else if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (e.key === 'n' || e.key === 'N') {
+          e.preventDefault()
+          abrirHoja({ tipo: 'menu' })
+        } else if (e.key === '/') {
+          e.preventDefault()
+          navigate('/personal?buscar=1')
+        }
+      }
+    }
+    window.addEventListener('keydown', alPulsar)
+    return () => window.removeEventListener('keydown', alPulsar)
+  }, [navigate])
 }
 
 function BarraCompacta() {

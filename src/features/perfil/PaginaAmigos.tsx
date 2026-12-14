@@ -61,8 +61,9 @@ export function PaginaAmigos() {
         <h1 className="text-[30px] font-extrabold tracking-tight">Amigos</h1>
       </div>
 
+      <div className="space-y-5 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-6 lg:items-start">
       {/* Tu QR */}
-      <section className="card p-5 text-center anim-hero">
+      <section className="card p-5 text-center anim-hero lg:sticky lg:top-6">
         <div className="relative mx-auto w-[168px] h-[168px] rounded-2xl p-2.5" style={{ background: '#fff' }}>
           {enlace ? <CodigoQR texto={enlace} /> : <div className="w-full h-full rounded-xl animate-pulse" style={{ background: 'var(--surface-2)' }} />}
           <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full p-[3px]" style={{ background: '#fff' }}>
@@ -91,6 +92,7 @@ export function PaginaAmigos() {
         </div>
       </section>
 
+      <div className="space-y-5 min-w-0">
       <Segmentado<Vista>
         etiqueta="Amigos"
         valor={vista}
@@ -198,6 +200,8 @@ export function PaginaAmigos() {
       )}
 
       {vista === 'anadir' && <Buscador relacion={(id) => lista.find((r) => r.persona === id)?.tipo} />}
+      </div>
+      </div>
     </div>
   )
 }

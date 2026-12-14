@@ -17,6 +17,7 @@ import { PaginaInforme } from './features/informe/PaginaInforme'
 import { PaginaPerfil } from './features/perfil/PaginaPerfil'
 import { PaginaAmigos } from './features/perfil/PaginaAmigos'
 import { PaginaInvitacion } from './features/perfil/PaginaInvitacion'
+import { PaginaPrivacidad } from './features/ajustes/PaginaPrivacidad'
 import { recogerRedireccion, sesionValida, useUsuario } from './lib/cuenta'
 import { iniciarSync } from './lib/sync'
 import { generarFijos } from './features/groups/services/fijosService'
@@ -62,6 +63,7 @@ function App() {
           <Route path="/perfil/amigos" element={<PaginaAmigos />} />
           <Route path="/amigo/:codigo" element={<PaginaInvitacion tipo="amigo" />} />
           <Route path="/unirse/:codigo" element={<PaginaInvitacion tipo="grupo" />} />
+          <Route path="/privacidad" element={<PaginaPrivacidad />} />
           <Route path="/informe" element={<PaginaInforme />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
