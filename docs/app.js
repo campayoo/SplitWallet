@@ -112,8 +112,9 @@ function moverMovil(alto) {
   const lado = Math.cos(Math.PI * (k + g)) // 1 = derecha, -1 = izquierda
   const giro = Math.sin(Math.PI * g) // 0 en reposo, 1 a mitad del cruce
   const sentido = k % 2 === 0 ? -1 : 1 // hacia dónde va: de derecha a izquierda o al revés
-  const ancho = innerWidth
-  const x = lado * (ancho > 1300 ? 22 : 24)
+  // que el móvil y su nota quepan siempre en la pantalla
+  const distancia = Math.min(innerWidth * 0.23, innerWidth / 2 - portador.offsetWidth / 2 - 200)
+  const x = lado * Math.max(140, distancia)
   portador.style.setProperty('--x', x.toFixed(3))
   const m = portador.querySelector('.movil')
   m.style.setProperty('--ry', (-lado * 16 + giro * sentido * 62).toFixed(2))
