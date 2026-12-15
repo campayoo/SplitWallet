@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Documentación técnica · SplitWallet</title>
+  <meta name="description" content="Cómo está hecha SplitWallet: arquitectura local primero, modelo de datos, sincronización con Supabase, seguridad, algoritmos, tests y despliegue." />
+  <meta name="theme-color" content="#0b1026" />
+  <link rel="icon" type="image/svg+xml" href="img/icono.svg" />
+  <link rel="preload" href="fuentes/DMSans.woff" as="font" type="font/woff" crossorigin />
+  <link rel="stylesheet" href="estilo.css" />
+</head>
+<body class="pagina-tecnica">
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+
+  <header class="barra clara">
+    <a class="marca" href="index.html" aria-label="SplitWallet, inicio">
+      <img src="img/icono.svg" alt="" width="34" height="34" />
+      <span>SplitWallet</span>
+    </a>
+    <nav id="nav" aria-label="Secciones">
+      <a href="index.html#recorrido">La app</a>
+      <a href="index.html#reparto">Cómo reparte</a>
+      <a href="index.html#instalar">Instalar</a>
+      <a href="tecnica.html" aria-current="page">Documentación técnica</a>
+      <a href="index.html#preguntas">Preguntas</a>
+    </nav>
+    <a class="boton boton-menta boton-peq" href="https://split-wallet-ten.vercel.app">Abrir la app</a>
+    <button class="menu-movil" aria-expanded="false" aria-controls="nav" aria-label="Abrir menú"><span></span><span></span></button>
+    <div class="progreso" aria-hidden="true"></div>
+  </header>
+
+  <div class="tec">
+    <aside class="tec-indice" aria-label="Índice">
+      <p class="tec-indice-titulo">En esta página</p>
+      <nav id="toc">
+        <a href="#vision">Visión general</a>
+        <a href="#arquitectura">Arquitectura</a>
+        <a href="#tecnologias">Tecnologías</a>
+        <a href="#carpetas">Estructura de carpetas</a>
+        <a href="#datos-locales">Datos en el dispositivo</a>
+        <a href="#nube">Base de datos en la nube</a>
+        <a href="#sincronizacion">Sincronización</a>
+        <a href="#cuentas">Cuentas y acceso</a>
+        <a href="#grupos">Amigos y grupos compartidos</a>
+        <a href="#algoritmos">Algoritmos</a>
+        <a href="#extras">Divisas, tickets y bloqueo</a>
+        <a href="#pwa">App instalable y sin conexión</a>
+        <a href="#seguridad">Seguridad</a>
+        <a href="#privacidad">Privacidad</a>
+        <a href="#tests">Tests</a>
+        <a href="#despliegue">Despliegue</a>
+        <a href="#local">Ejecutarla en local</a>
+      </nav>
+    </aside>
+
+    <main id="contenido" class="tec-contenido">
+      <header class="tec-cabeza">
+        <p class="etiqueta">Documentación técnica</p>
+        <h1>Cómo está hecha SplitWallet</h1>
+        <p class="entrada">Para quien quiera entender el código, ejecutarlo o seguir desarrollándolo. Todo lo que se cuenta aquí está en el repositorio <a href="https://github.com/campayoo/SplitWallet">campayoo/SplitWallet</a>.</p>
+      </header>
+
+      <section id="vision">
+        <h2>Visión general</h2>
+        <p>SplitWallet es una app web instalable (PWA) para llevar los gastos personales y los gastos compartidos en grupo. Está hecha con React y TypeScript y sigue la idea de <b>local primero</b>: todo se guarda antes en el propio dispositivo, en IndexedDB, y la app funciona entera sin conexión y sin cuenta.</p>
+        <p>Si el usuario crea una cuenta, una capa de sincronización copia sus datos a Supabase (Postgres) y le permite tener amigos y grupos compartidos. La interfaz nunca espera a la red: lee siempre de la base de datos local, y la sincronización trabaja por detrás.</p>
+        <div class="tec-cifras">
+          <div><b>React 19</b><span>TypeScript estricto</span></div>
+          <div><b>8 tablas</b><span>en IndexedDB</span></div>
+          <div><b>6 tablas</b><span>en Postgres con RLS</span></div>
+          <div><b>37 tests</b><span>de la lógica</span></div>
+        </div>
+      </section>
+
+      <section id="arquitectura">
+        <h2>Arquitectura</h2>
+        <p>La app tiene tres capas. Las pantallas no hablan con el servidor: solo leen y escriben en Dexie. El módulo de sincronización es el único que habla con Supabase.</p>
+        <div class="tec-diagrama" role="img" aria-label="Pantallas de React leen y escriben en Dexie; el módulo de sincronización sube y baja cambios entre Dexie y Supabase">
+          <div class="tec-caja"><b>Pantallas</b><span>React + React Router</span><small>features/*</small></div>
+          <div class="tec-flecha"><span>useLiveQuery</span></div>
+          <div class="tec-caja tec-caja-menta"><b>Base de datos local</b><span>IndexedDB con Dexie</span><small>db/index.ts</small></div>
+          <div class="tec-flecha tec-flecha-doble"><span>sync.ts</span></div>
+          <div class="tec-caja tec-caja-tinta"><b>Supabase</b><span>Postgres, Auth y Storage</span><small>supabase/esquema.sql</small></div>
+        </div>
+        <ul class="tec-lista">
+          <li><b>Lógica pura en <code>services/</code>.</b> Repartos, saldos, estadísticas, presupuestos y recurrentes son funciones sin interfaz y con tests.</li>
+          <li><b>Consultas en vivo.</b> Con <code>useLiveQuery</code> de Dexie, cualquier cambio en la base de datos local (también los que llegan del servidor) repinta la pantalla sola.</li>
+          <li><b>Sin SDK de Supabase.</b> Se usa la API REST directamente con <code>fetch</code> (<code>lib/cuenta.ts</code> y <code>lib/nube.ts</code>) para que la app pese poco.</li>
+        </ul>
+      </section>
+
+      <section id="tecnologias">
+        <h2>Tecnologías</h2>
+        <div class="tec-tabla">
+          <table>
+            <thead><tr><th>Parte</th><th>Tecnología</th><th>Para qué</th></tr></thead>
+            <tbody>
+              <tr><td>Interfaz</td><td>React 19, TypeScript</td><td>Componentes y tipos de todo el modelo</td></tr>
+              <tr><td>Compilación</td><td>Vite</td><td>Servidor de desarrollo y build</td></tr>
+              <tr><td>Estilos</td><td>Tailwind CSS 4 y variables CSS</td><td>Tema claro y oscuro con <code>data-theme</code></td></tr>
+              <tr><td>Navegación</td><td>React Router 7</td><td>Rutas como <code>/grupos/:id</code></td></tr>
+              <tr><td>Datos locales</td><td>Dexie 4 (IndexedDB)</td><td>Base de datos en el navegador con migraciones</td></tr>
+              <tr><td>Gráficas</td><td>Recharts</td><td>Estadísticas y ritmo de gasto</td></tr>
+              <tr><td>Iconos</td><td>lucide-react</td><td>Iconos de categorías y botones</td></tr>
+              <tr><td>Nube</td><td>Supabase</td><td>Postgres, cuentas (correo y Google) y fotos</td></tr>
+              <tr><td>Sin conexión</td><td>vite-plugin-pwa y Workbox</td><td>Service worker y manifiesto</td></tr>
+              <tr><td>Tests</td><td>Vitest</td><td>Tests de los servicios</td></tr>
+              <tr><td>Publicación</td><td>Vercel y GitHub Pages</td><td>La app y esta web</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="carpetas">
+        <h2>Estructura de carpetas</h2>
+<pre class="codigo arbol"><code>src/
+├── main.tsx              <span class="c">arranque y pantalla de carga</span>
+├── App.tsx               <span class="c">rutas, hojas globales y aviso de cookies</span>
+├── index.css             <span class="c">sistema visual: colores, tema oscuro, el ticket</span>
+├── sw.ts                 <span class="c">service worker</span>
+├── types/index.ts        <span class="c">modelo de datos (Transaction, Group, GroupExpense…)</span>
+├── db/index.ts           <span class="c">base de datos Dexie, versiones y categorías por defecto</span>
+├── lib/
+│   ├── cuenta.ts         <span class="c">sesión: correo, Google, renovar token</span>
+│   ├── nube.ts           <span class="c">llamadas REST, RPC y Storage</span>
+│   ├── sync.ts           <span class="c">sincronización con la nube</span>
+│   ├── perfil.ts         <span class="c">perfil propio y de los demás</span>
+│   ├── amigos.ts         <span class="c">solicitudes, QR, enlaces</span>
+│   ├── borrarCuenta.ts   <span class="c">derecho de supresión</span>
+│   ├── divisas.ts        <span class="c">monedas y cambio del día</span>
+│   ├── adjuntos.ts       <span class="c">fotos de tickets comprimidas</span>
+│   ├── bloqueo.ts        <span class="c">PIN y huella</span>
+│   └── copia.ts          <span class="c">exportar y restaurar copia de seguridad</span>
+├── components/
+│   ├── ui/               <span class="c">Sheet, Boton, avisos con «Deshacer»…</span>
+│   └── layout/           <span class="c">barra inferior, menú lateral, aviso de cookies</span>
+└── features/
+    ├── inicio/           <span class="c">resumen del mes</span>
+    ├── personal/         <span class="c">movimientos, calendario, estadísticas, presupuestos…</span>
+    │   └── services/     <span class="c">transacciones, presupuestos, planes, estadísticas</span>
+    ├── groups/           <span class="c">grupos, saldos, gastos fijos, resumen del mes</span>
+    │   └── services/     <span class="c">groupService.ts, fijosService.ts</span>
+    ├── perfil/           <span class="c">cuenta, amigos, editor de foto, invitaciones</span>
+    ├── informe/          <span class="c">informe mensual imprimible</span>
+    └── ajustes/          <span class="c">ajustes y página legal</span>
+supabase/esquema.sql      <span class="c">tablas, reglas RLS, funciones y bucket</span>
+tests/                    <span class="c">tests de los servicios</span>
+tools/descargable.mjs     <span class="c">genera la app en un solo HTML</span>
+docs/                     <span class="c">esta web</span></code></pre>
+      </section>
+
+      <section id="datos-locales">
+        <h2>Datos en el dispositivo</h2>
+        <p>Ocho tablas en IndexedDB gestionadas con Dexie. Cada cambio de esquema es una versión nueva con su migración (van por la versión 5), así nadie pierde datos al actualizar la app.</p>
+        <div class="tec-tabla">
+          <table>
+            <thead><tr><th>Tabla</th><th>Qué guarda</th><th>Campos clave</th></tr></thead>
+            <tbody>
+              <tr><td><code>transactions</code></td><td>Gastos e ingresos</td><td><code>amount</code>, <code>type</code>, <code>categoryId</code>, <code>date</code>, <code>original?</code> (otra moneda), <code>recurringId?</code>, <code>groupExpenseId?</code></td></tr>
+              <tr><td><code>categories</code></td><td>Categorías con icono y color</td><td><code>name</code>, <code>icon</code>, <code>color</code>, <code>type</code></td></tr>
+              <tr><td><code>budgets</code></td><td>Límite del mes, global o por categoría</td><td><code>monthYear</code>, <code>categoryId?</code>, <code>limitAmount</code></td></tr>
+              <tr><td><code>recurring</code></td><td>Movimientos que se apuntan solos</td><td><code>frequency</code>, <code>nextDate</code>, <code>active</code></td></tr>
+              <tr><td><code>goals</code></td><td>Huchas de ahorro</td><td><code>target</code>, <code>saved</code>, <code>deadline?</code></td></tr>
+              <tr><td><code>groups</code></td><td>Grupos y sus personas</td><td><code>members[]</code> (con <code>userId?</code>), <code>meId</code>, <code>remoto?</code>, <code>creador?</code></td></tr>
+              <tr><td><code>groupExpenses</code></td><td>Gastos de grupo y pagos para saldar</td><td><code>paidBy</code>, <code>shares[]</code>, <code>splitMode</code>, <code>isSettlement?</code>, <code>autor?</code></td></tr>
+              <tr><td><code>groupFixed</code></td><td>Gastos fijos del grupo</td><td><code>dia</code>, <code>amount</code>, <code>paidBy</code>, <code>participantes[]</code>, <code>variable?</code></td></tr>
+              <tr><td><code>adjuntos</code></td><td>Fotos de tickets, aparte para que las listas carguen rápido</td><td><code>ownerId</code>, <code>blob</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="tec-nota">Los ajustes (nombre, tema, moneda), la sesión y el PIN van en <code>localStorage</code>. La lista completa está en la <a href="https://split-wallet-ten.vercel.app/privacidad#cookies">página de cookies</a>.</p>
+      </section>
+
+      <section id="nube">
+        <h2>Base de datos en la nube</h2>
+        <p>Supabase en Irlanda (eu-west-1). Todo el esquema está en <code>supabase/esquema.sql</code> y se puede ejecutar más de una vez sin romper nada. Los datos de la app viajan en una columna <code>datos jsonb</code>, así el servidor no tiene que cambiar cada vez que se añade un campo en la app.</p>
+        <div class="tec-tabla">
+          <table>
+            <thead><tr><th>Tabla</th><th>Qué guarda</th><th>Quién la ve</th></tr></thead>
+            <tbody>
+              <tr><td><code>perfiles</code></td><td>@usuario, nombre, foto, frase, portada, Bizum o IBAN, código de amigo</td><td>Tú, tus amigos y quien comparte grupo contigo</td></tr>
+              <tr><td><code>amistades</code></td><td>Solicitudes (<code>pendiente</code> o <code>aceptada</code>)</td><td>Las dos personas</td></tr>
+              <tr><td><code>grupos</code> y <code>grupo_usuarios</code></td><td>El grupo y quién tiene acceso</td><td>Los miembros</td></tr>
+              <tr><td><code>gastos_grupo</code></td><td>Gastos del grupo, con su <code>autor</code></td><td>Los miembros</td></tr>
+              <tr><td><code>gastos_fijos</code></td><td>Gastos fijos del grupo</td><td>Los miembros</td></tr>
+              <tr><td><code>datos_personales</code></td><td>Copia de tus tablas personales (<code>tabla</code>, <code>id</code>, <code>datos</code>)</td><td>Solo tú</td></tr>
+              <tr><td>Bucket <code>fotos</code></td><td>Fotos de perfil (JPEG, PNG o WebP, 2 MB como máximo)</td><td>Pública para leer; cada uno escribe solo en su carpeta</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Funciones del servidor</h3>
+        <p>Lo que no se puede hacer solo con reglas va en funciones de Postgres que se llaman por RPC. Comprueban quién llama con <code>auth.uid()</code>.</p>
+        <ul class="tec-lista tec-lista-codigo">
+          <li><code>buscar_perfil(q)</code> busca por @usuario o por correo (si la persona lo permite).</li>
+          <li><code>perfil_por_codigo(c)</code> y <code>aceptar_invitacion(c)</code> para el QR y los enlaces de amistad.</li>
+          <li><code>solicitar_amistad(destino)</code> y <code>responder_amistad(solicitud, aceptar)</code>.</li>
+          <li><code>grupo_por_codigo(c)</code>, <code>unirse_grupo(c)</code> y <code>salir_grupo(g)</code>.</li>
+          <li><code>borrar_mi_cuenta()</code> borra al usuario y todo lo suyo (ver Privacidad).</li>
+        </ul>
+        <p>Un trigger crea el perfil al registrarse, con el nombre y la foto de Google si los hay, y genera un @usuario libre a partir del correo. Otro trigger pone la fecha <code>actualizado</code> en cada cambio: la escribe siempre el servidor, nunca el móvil.</p>
+      </section>
+
+      <section id="sincronizacion">
+        <h2>Sincronización</h2>
+        <p><code>lib/sync.ts</code> sincroniza al abrir la app, al volver a ella, después de cada cambio y cada 30 segundos. Cada vuelta tiene dos fases:</p>
+        <ol class="tec-pasos">
+          <li><b>Subir.</b> Busca en cada tabla los registros con cambios hechos en este dispositivo y los sube en bloques de 400 con <code>upsert</code>. Si un bloque falla, prueba uno a uno y salta el que dé error, para que un registro raro no bloquee al resto.</li>
+          <li><b>Bajar.</b> Pide a cada tabla solo lo que ha cambiado desde la última vez, con un cursor por tabla sobre <code>actualizado</code>, y lo guarda en Dexie. Las pantallas se repintan solas.</li>
+        </ol>
+        <p>Cada registro local lleva dos marcas que no se ven en la app:</p>
+        <div class="tec-dos">
+          <div class="tarjeta"><h3><code>_u</code></h3><p>Momento del último cambio hecho en este dispositivo. <code>0</code> significa que vino del servidor y no hay que subirlo.</p></div>
+          <div class="tarjeta"><h3><code>_r</code></h3><p>Versión del registro. Si dos móviles cambian lo mismo a la vez, gana la versión más reciente.</p></div>
+        </div>
+        <p>Los borrados no eliminan la fila en el servidor: se marcan con <code>borrado = true</code> para que el resto de dispositivos se enteren. Los gastos fijos generan su gasto del mes con un id fijo (<code>fijo:AAAA-MM</code>), igual en todos los móviles, así no se duplica aunque varios miembros abran la app el mismo día.</p>
+      </section>
+
+      <section id="cuentas">
+        <h2>Cuentas y acceso</h2>
+        <ul class="tec-lista">
+          <li><b>Correo y contraseña.</b> Alta en <code>/auth/v1/signup</code> con confirmación por correo, y entrada con <code>/auth/v1/token?grant_type=password</code>. Contraseñas nuevas de 8 caracteres como mínimo.</li>
+          <li><b>Google.</b> Redirige a <code>/auth/v1/authorize?provider=google</code>. Supabase devuelve la sesión en el fragmento de la URL (<code>#access_token=…</code>), la app la guarda y limpia la URL. Si Google devuelve un error, se traduce y se enseña en el perfil.</li>
+          <li><b>Sesión.</b> Se guarda en <code>localStorage</code> y se renueva sola un minuto antes de caducar con el <code>refresh_token</code>.</li>
+          <li><b>Clave pública.</b> La clave <code>anon</code> va en el código a propósito: no da acceso a nada por sí sola. La seguridad está en las reglas de la base de datos.</li>
+        </ul>
+      </section>
+
+      <section id="grupos">
+        <h2>Amigos y grupos compartidos</h2>
+        <p>Un grupo puede tener personas sin cuenta (solo un nombre) y amigos con cuenta. Cada miembro tiene un <code>id</code> local y, si tiene cuenta, un <code>userId</code>. Así los repartos funcionan igual en los dos casos.</p>
+        <div class="tec-tabla">
+          <table>
+            <thead><tr><th>Acción</th><th>Quién puede</th></tr></thead>
+            <tbody>
+              <tr><td>Ver el grupo y sus gastos</td><td>Todos los miembros</td></tr>
+              <tr><td>Añadir un gasto o un gasto fijo</td><td>Todos los miembros</td></tr>
+              <tr><td>Editar o borrar un gasto</td><td>Quien lo añadió y quien creó el grupo</td></tr>
+              <tr><td>Cambiar el grupo, echar a alguien o borrarlo</td><td>Solo quien lo creó</td></tr>
+              <tr><td>Entrar con un enlace de invitación</td><td>Cualquiera con cuenta, mientras el enlace esté activo</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Estas reglas se comprueban dos veces: en la app, para enseñar u ocultar botones (<code>puedoEditarGasto</code> y <code>puedoEditarGrupo</code>), y en el servidor con Row Level Security, que es la que manda.</p>
+      </section>
+
+      <section id="algoritmos">
+        <h2>Algoritmos</h2>
+        <h3>Repartir un gasto en céntimos enteros</h3>
+        <p><code>repartir()</code> trabaja en céntimos. Para partes iguales o por partes, calcula la base de cada uno redondeando hacia abajo y reparte los céntimos que faltan a quienes tienen la parte decimal más grande. Así la suma cuadra siempre: 10 € entre tres son 3,34 + 3,33 + 3,33.</p>
+        <h3>Simplificar deudas</h3>
+        <p><code>calcularSaldos()</code> obtiene el saldo de cada persona (lo que pagó menos lo que le toca). <code>simplificarDeudas()</code> empareja al que más debe con al que más le deben, todo lo posible, hasta que todos quedan a cero. Con <i>n</i> personas salen como mucho <i>n − 1</i> pagos.</p>
+<pre class="codigo"><code><span class="k">export function</span> simplificarDeudas(saldos) {
+  <span class="k">const</span> deudores = [...saldos].filter(([, v]) => v &lt; 0)
+    .map(([id, v]) => ({ id, v: -v })).sort(mayorPrimero)
+  <span class="k">const</span> acreedores = [...saldos].filter(([, v]) => v &gt; 0)
+    .map(([id, v]) => ({ id, v })).sort(mayorPrimero)
+  <span class="k">const</span> pagos = []
+  <span class="k">let</span> i = 0, j = 0
+  <span class="k">while</span> (i &lt; deudores.length &amp;&amp; j &lt; acreedores.length) {
+    <span class="k">const</span> cantidad = Math.min(deudores[i].v, acreedores[j].v)
+    pagos.push({ from: deudores[i].id, to: acreedores[j].id, amount: cantidad })
+    deudores[i].v -= cantidad
+    acreedores[j].v -= cantidad
+    <span class="k">if</span> (deudores[i].v === 0) i++
+    <span class="k">if</span> (acreedores[j].v === 0) j++
+  }
+  <span class="k">return</span> pagos
+}</code></pre>
+        <h3>Presupuestos, ritmo y huchas</h3>
+        <ul class="tec-lista">
+          <li><b>Presupuestos.</b> La barra se pone amarilla al 80 % y roja al pasar del 100 %. Los límites se pueden copiar de un mes al siguiente.</li>
+          <li><b>Ritmo de gasto.</b> El gasto acumulado día a día se dibuja junto a una línea discontinua: el ritmo para acabar justo en el presupuesto. Si la curva va por encima, vas más rápido de la cuenta.</li>
+          <li><b>Huchas.</b> <code>ahorroMensualNecesario()</code> divide lo que falta entre los meses que quedan hasta la fecha límite.</li>
+          <li><b>Recurrentes.</b> Al abrir la app, <code>procesarRecurrentes()</code> crea los movimientos atrasados y avanza <code>nextDate</code> (semanal, mensual o anual).</li>
+        </ul>
+      </section>
+
+      <section id="extras">
+        <h2>Divisas, tickets y bloqueo</h2>
+        <ul class="tec-lista">
+          <li><b>Divisas.</b> 18 monedas. El cambio del día se pide a la API del Banco Central Europeo (<code>api.frankfurter.dev</code>, sin clave). Sin conexión se usa el último cambio guardado o el que escriba el usuario. El movimiento guarda el importe original y el cambio usado.</li>
+          <li><b>Fotos de tickets.</b> Se reducen a 1280 px en JPEG al 72 % (una foto de 4 MB queda en unos 200 KB) y se guardan en su propia tabla. No se suben a la nube.</li>
+          <li><b>Bloqueo.</b> El PIN no se guarda: solo su huella SHA-256 con una sal aleatoria. La huella o Face ID usan WebAuthn con el autenticador del propio móvil.</li>
+          <li><b>Copia de seguridad.</b> Exporta todas las tablas, fotos incluidas, a un JSON que se puede restaurar en otro dispositivo.</li>
+        </ul>
+      </section>
+
+      <section id="pwa">
+        <h2>App instalable y sin conexión</h2>
+        <p>El service worker (<code>src/sw.ts</code>, con Workbox) guarda en caché todos los archivos de la app al instalarla. Cualquier ruta, como <code>/grupos/123</code>, devuelve <code>index.html</code> también sin conexión. El manifiesto define el icono, los colores y tres accesos directos: nuevo gasto, nuevo ingreso y gasto compartido.</p>
+        <p>Además, <code>npm run build:descargable</code> mete toda la app (JavaScript, CSS e iconos) en un único <code>SplitWallet.html</code> que funciona con doble clic, sin servidor.</p>
+      </section>
+
+      <section id="seguridad">
+        <h2>Seguridad</h2>
+        <ul class="tec-lista">
+          <li><b>Row Level Security</b> en todas las tablas. Las funciones que usan las reglas (<code>es_miembro</code>, <code>es_creador</code>, <code>son_amigos</code>, <code>comparten_grupo</code>) están en un esquema <code>privado</code> que la API no publica.</li>
+          <li><b>Funciones con <code>security definer</code></b> con <code>search_path</code> fijo, y <code>execute</code> quitado a los usuarios sin sesión.</li>
+          <li><b>Cabeceras HTTP</b> en <code>vercel.json</code>: Content-Security-Policy (solo scripts propios, conexiones solo a Supabase y a la API de divisas), HSTS, <code>X-Frame-Options: DENY</code>, <code>nosniff</code>, Referrer-Policy y Permissions-Policy.</li>
+          <li><b>Sin scripts en línea.</b> El script que pone el tema antes de pintar está en <code>public/tema.js</code>, para que la CSP no tenga que permitir <code>unsafe-inline</code> en scripts.</li>
+          <li><b>Google OAuth</b> con el dominio de la app y el de Supabase autorizados, y solo la URL de vuelta de Supabase permitida.</li>
+        </ul>
+      </section>
+
+      <section id="privacidad">
+        <h2>Privacidad</h2>
+        <ul class="tec-lista">
+          <li><b>Sin cookies.</b> Solo almacenamiento imprescindible (sesión, ajustes, base de datos local), exento de consentimiento por el artículo 22.2 de la LSSI. Un aviso informa la primera vez.</li>
+          <li><b>Borrar la cuenta.</b> <code>borrarCuenta()</code> borra las fotos del bucket, cierra la sesión en el dispositivo y llama a <code>borrar_mi_cuenta()</code>. Esa función pasa los grupos con más gente a otro miembro, quita el enlace de la cuenta en los grupos de otros y borra el usuario. En cascada se va todo lo suyo. Los gastos que apuntó en grupos compartidos se quedan con <code>autor = null</code> para que a los demás les cuadren las cuentas.</li>
+          <li><b>Mínimo de datos.</b> De Google solo se recibe nombre, correo y foto. Las fotos de tickets no salen del móvil.</li>
+        </ul>
+      </section>
+
+      <section id="tests">
+        <h2>Tests</h2>
+        <p>37 tests con Vitest sobre la lógica, que es lo que más importa que no falle. Se ejecutan con <code>npm test</code> y también antes de publicar esta web.</p>
+        <div class="tec-tabla">
+          <table>
+            <thead><tr><th>Archivo</th><th>Tests</th><th>Qué comprueba</th></tr></thead>
+            <tbody>
+              <tr><td><code>groupService.test.ts</code></td><td>7</td><td>Repartos en céntimos, saldos y mínimo de pagos</td></tr>
+              <tr><td><code>transactionService.test.ts</code></td><td>9</td><td>Totales, balance y formato de importes y fechas</td></tr>
+              <tr><td><code>planService.test.ts</code></td><td>9</td><td>Recurrentes, fechas siguientes y huchas</td></tr>
+              <tr><td><code>statsService.test.ts</code></td><td>7</td><td>Gasto por día, semana, mes y año</td></tr>
+              <tr><td><code>budgetService.test.ts</code></td><td>5</td><td>Gasto por categoría y comparación con el mes anterior</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="despliegue">
+        <h2>Despliegue</h2>
+        <ul class="tec-lista">
+          <li><b>La app</b> se publica en Vercel en cada subida a <code>main</code>. Variables de entorno: <code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_ANON_KEY</code>.</li>
+          <li><b>Esta web</b> se publica en GitHub Pages con una GitHub Action, que también pasa los tests y genera <code>SplitWallet.html</code> para descargar.</li>
+          <li><b>Versiones.</b> Al subir una etiqueta <code>v*</code> se crea una Release en GitHub con el archivo descargable.</li>
+          <li><b>La base de datos</b> se crea pegando <code>supabase/esquema.sql</code> en el editor SQL de Supabase.</li>
+        </ul>
+      </section>
+
+      <section id="local">
+        <h2>Ejecutarla en local</h2>
+<pre class="codigo"><code><span class="c"># instalar dependencias</span>
+npm install
+<span class="c"># servidor de desarrollo en http://localhost:5173</span>
+npm run dev
+<span class="c"># tests</span>
+npm test
+<span class="c"># build para producción (dist/)</span>
+npm run build
+<span class="c"># la app en un solo archivo: dist/SplitWallet.html</span>
+npm run build:descargable</code></pre>
+        <p class="tec-nota">Sin configurar nada, la app usa el proyecto de Supabase de SplitWallet. Para usar uno propio, crea un archivo <code>.env.local</code> con <code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_ANON_KEY</code>, ejecuta <code>supabase/esquema.sql</code> en tu proyecto y añade <code>http://localhost:5173/**</code> a las URL de vuelta permitidas.</p>
+      </section>
+    </main>
+  </div>
+
+  <footer class="pie">
+    <p>SplitWallet, un proyecto de <a href="https://campayoo.github.io">Pablo Campayo Viñes</a> para 2º de DAM.</p>
+    <p><a href="index.html">Guía de uso</a> · <a href="https://split-wallet-ten.vercel.app/privacidad">Privacidad y condiciones</a> · <a href="https://github.com/campayoo/SplitWallet">GitHub</a></p>
+  </footer>
+
+  <script src="tecnica.js" defer></script>
+</body>
+</html>
