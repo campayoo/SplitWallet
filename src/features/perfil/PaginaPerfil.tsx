@@ -15,7 +15,7 @@ import { avisar, confirmar } from '../../components/ui/feedback'
 import { guardarAjustes } from '../../lib/ajustes'
 import { dinero } from '../../lib/dinero'
 import { claveMes } from '../../lib/fechas'
-import { cuentaDisponible, entrar, entrarConGoogle, registrar, recuperar, salir, cambiarContrasena, useUsuario } from '../../lib/cuenta'
+import { tomarErrorAcceso, cuentaDisponible, entrar, entrarConGoogle, registrar, recuperar, salir, cambiarContrasena, useUsuario } from '../../lib/cuenta'
 import { PORTADAS, guardarPerfil, usePerfil, usePerfilesConocidos } from '../../lib/perfil'
 import { useAmigos, codigoBonito } from '../../lib/amigos'
 import { haceCuanto, sincronizar, useSync } from '../../lib/sync'
@@ -334,6 +334,15 @@ function Acceso() {
   const [contrasena, setContrasena] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState('')
+  useEffect(() => {
+    const mirar = () => {
+      const e = tomarErrorAcceso()
+      if (e) setError(e)
+    }
+    mirar()
+    window.addEventListener('sw-error-acceso', mirar)
+    return () => window.removeEventListener('sw-error-acceso', mirar)
+  }, [])
   const [info, setInfo] = useState('')
   useEffect(() => {
     const limpiar = () => setError('')

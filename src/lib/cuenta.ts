@@ -169,8 +169,36 @@ export async function sesionValida(): Promise<Sesion | null> {
 }
 
 /** Al volver de Google (o de un enlace de confirmación) la sesión viene en el #hash de la URL */
+let errorAcceso = ''
+/** Error que devolvió Google/Supabase al volver a la app (se lee una vez) */
+export function tomarErrorAcceso(): string {
+  const e = errorAcceso || sessionStorage.getItem('sw-error-acceso') || ''
+  errorAcceso = ''
+  sessionStorage.removeItem('sw-error-acceso')
+  return e
+}
+
+function traducirError(desc: string): string {
+  const d = desc.toLowerCase()
+  if (d.includes('exchange external code') || d.includes('client secret') || d.includes('invalid_client')) return 'No se ha podido entrar con Google: la configuración de Google en el servidor no es correcta. Avisa a Pablo.'
+  if (d.includes('access_denied') || d.includes('denied')) return 'Has cancelado el inicio de sesión con Google.'
+  if (d.includes('email') && d.includes('confirm')) return 'Confirma tu correo antes de entrar.'
+  return `No se ha podido iniciar sesión (${desc}).`
+}
+
 export async function recogerRedireccion(): Promise<void> {
-  if (!cuentaDisponible || !location.hash.includes('access_token=')) return
+  if (!cuentaDisponible) return
+  // Si Google o Supabase devuelven un error, viene en el # o en la ?
+  const ps = [new URLSearchParams(location.hash.slice(1)), new URLSearchParams(location.search)]
+  const conError = ps.find((x) => x.get('error') || x.get('error_description'))
+  if (conError) {
+    errorAcceso = traducirError(conError.get('error_description') || conError.get('error') || 'error')
+    history.replaceState(null, '', location.pathname)
+    sessionStorage.setItem('sw-error-acceso', errorAcceso)
+    window.dispatchEvent(new Event('sw-error-acceso'))
+    return
+  }
+  if (!location.hash.includes('access_token=')) return
   const p = new URLSearchParams(location.hash.slice(1))
   const token = p.get('access_token')
   if (!token) return
@@ -184,7 +212,7 @@ export async function recogerRedireccion(): Promise<void> {
       usuario: aUsuario(u),
     })
   } catch {
-    /* enlace caducado: se queda sin sesión */
+    errorAcceso = 'El enlace para entrar ha caducado. Vuelve a intentarlo.'
   }
 }
 
