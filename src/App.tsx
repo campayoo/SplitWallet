@@ -2,6 +2,7 @@
  * App.tsx — raíz de SplitWallet
  * Rutas, hojas globales (botón +), avisos y tareas de arranque.
  */
+import { AvisoCookies } from './components/layout/AvisoCookies'
 import { useEffect } from 'react'
 import { BrowserRouter, HashRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
@@ -72,6 +73,7 @@ function App() {
       <HojasGlobales />
       <Avisos />
       <Confirmaciones />
+      <AvisoCookies />
       <PantallaBloqueo />
     </Router>
   )

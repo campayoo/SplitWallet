@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router-dom'
-import { Download, Upload, Trash2, Smartphone, Sparkles, ChevronRight, Code, Share, SquarePlus, BookOpen, Lock, Fingerprint, FileText, UserRound } from 'lucide-react'
+import { Download, Upload, Trash2, Smartphone, Sparkles, ChevronRight, Code, Share, SquarePlus, BookOpen, Lock, Fingerprint, FileText, UserRound, Scale } from 'lucide-react'
 import { useUsuario } from '../../lib/cuenta'
 import { db } from '../../db'
 import { CabeceraPagina } from '../../components/layout/AppLayout'
@@ -215,6 +215,10 @@ export function PaginaAjustes() {
           />
         )}
         <FilaBoton icono={<Trash2 size={20} />} titulo="Borrar todos los datos" peligro onClick={borrar} />
+      </Grupo>
+
+      <Grupo titulo="Legal">
+        <FilaBoton icono={<Scale size={20} />} titulo="Privacidad, cookies y condiciones" onClick={() => navigate('/privacidad')} />
       </Grupo>
 
       {creandoPin && (

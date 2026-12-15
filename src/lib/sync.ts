@@ -314,7 +314,8 @@ async function sincronizarAhora(): Promise<void> {
           if (tabla === 'groupExpenses' && String(f.id).includes(':')) recordarBorradoGenerado(f.id)
           await t.delete(f.id)
         } else if (await ganaRemoto(t, f.id, f.datos?._r ?? 0)) {
-          await t.put({ ...f.datos, id: f.id, groupId: f.grupo, autor: f.autor, _u: 0 })
+          // autor null = la cuenta que lo apuntó se ha borrado: solo el creador del grupo puede tocarlo
+          await t.put({ ...f.datos, id: f.id, groupId: f.grupo, autor: f.autor ?? 'cuenta-borrada', _u: 0 })
         }
       }
     })

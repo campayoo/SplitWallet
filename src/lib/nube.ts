@@ -64,5 +64,14 @@ export async function subirFoto(ruta: string, archivo: Blob): Promise<string> {
   return `${URL_SERVIDOR}/storage/v1/object/public/fotos/${ruta}`
 }
 
+/** Borra todas las fotos de la carpeta del usuario en el bucket «fotos» */
+export async function borrarMisFotos(uid: string): Promise<void> {
+  const h = await cabeceras({ 'Content-Type': 'application/json' })
+  const r = await fetch(`${URL_SERVIDOR}/storage/v1/object/list/fotos`, { method: 'POST', headers: h, body: JSON.stringify({ prefix: `${uid}/`, limit: 1000 }) }).catch(() => null)
+  if (!r || !r.ok) return
+  const lista = ((await r.json()) as { name: string }[]).map((f) => `${uid}/${f.name}`)
+  if (lista.length) await fetch(`${URL_SERVIDOR}/storage/v1/object/fotos`, { method: 'DELETE', headers: h, body: JSON.stringify({ prefixes: lista }) }).catch(() => undefined)
+}
+
 /** Codifica un valor para un filtro de PostgREST (?col=eq.valor) */
 export const q = (v: string) => encodeURIComponent(v)

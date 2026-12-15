@@ -140,7 +140,7 @@ create trigger al_crear_grupo after insert on public.grupos
 create table if not exists public.gastos_grupo (
   id text primary key,
   grupo text not null references public.grupos on delete cascade,
-  autor uuid not null references auth.users on delete cascade,
+  autor uuid references auth.users on delete set null,   -- null = cuenta borrada
   datos jsonb not null,
   borrado boolean not null default false,
   actualizado timestamptz not null default now()
@@ -150,7 +150,7 @@ create index if not exists gastos_grupo_act on public.gastos_grupo (grupo, actua
 create table if not exists public.gastos_fijos (
   id text primary key,
   grupo text not null references public.grupos on delete cascade,
-  autor uuid not null references auth.users on delete cascade,
+  autor uuid references auth.users on delete set null,   -- null = cuenta borrada
   datos jsonb not null,
   borrado boolean not null default false,
   actualizado timestamptz not null default now()
@@ -399,3 +399,41 @@ create policy fotos_cambiar on storage.objects for update to authenticated
 drop policy if exists fotos_borrar on storage.objects;
 create policy fotos_borrar on storage.objects for delete to authenticated
   using (bucket_id = 'fotos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- ---------- BORRAR CUENTA (derecho de supresión, RGPD art. 17) ----------
+-- Los gastos que apuntaste en grupos compartidos se quedan (sin autor) para que
+-- las cuentas de los demás sigan cuadrando. Tus grupos con más gente pasan a otro miembro.
+alter table public.gastos_grupo alter column autor drop not null;
+alter table public.gastos_grupo drop constraint if exists gastos_grupo_autor_fkey;
+alter table public.gastos_grupo add constraint gastos_grupo_autor_fkey
+  foreign key (autor) references auth.users on delete set null;
+alter table public.gastos_fijos alter column autor drop not null;
+alter table public.gastos_fijos drop constraint if exists gastos_fijos_autor_fkey;
+alter table public.gastos_fijos add constraint gastos_fijos_autor_fkey
+  foreign key (autor) references auth.users on delete set null;
+
+create or replace function public.borrar_mi_cuenta() returns void
+language plpgsql security definer set search_path = public as $$
+declare u uuid := (select auth.uid());
+begin
+  if u is null then raise exception 'Hay que iniciar sesión'; end if;
+  update grupos g set creador = (
+      select gu.usuario from grupo_usuarios gu where gu.grupo = g.id and gu.usuario <> u limit 1)
+    where g.creador = u
+      and exists (select 1 from grupo_usuarios gu where gu.grupo = g.id and gu.usuario <> u);
+  -- En los grupos de otros sigues saliendo con tu nombre, pero ya sin cuenta enlazada
+  update grupos g set datos = jsonb_set(g.datos, '{members}', (
+      select jsonb_agg(case when m->>'userId' = u::text then m - 'userId' else m end order by i)
+      from jsonb_array_elements(g.datos->'members') with ordinality as x(m, i)))
+    where g.datos->'members' @> jsonb_build_array(jsonb_build_object('userId', u::text));
+  delete from auth.users where id = u;   -- en cascada: perfil, amistades, datos personales, grupos solo tuyos
+end $$;
+revoke all on function public.borrar_mi_cuenta() from public, anon;
+grant execute on function public.borrar_mi_cuenta() to authenticated;
+
+-- Función interna de Supabase: nadie de fuera tiene que poder llamarla
+do $$ begin
+  if exists (select 1 from pg_proc where proname = 'rls_auto_enable' and pronamespace = 'public'::regnamespace) then
+    revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
+  end if;
+end $$;

@@ -57,6 +57,7 @@ export function Segmentado<T extends string>({
         return (
           <button
             key={o.valor}
+            type="button"
             role="tab"
             aria-selected={activa}
             onClick={() => onCambiar(o.valor)}

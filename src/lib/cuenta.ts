@@ -148,6 +148,11 @@ export async function cambiarNombre(nombre: string): Promise<void> {
   guardar({ ...s, usuario: aUsuario(d) })
 }
 
+/** Quita la sesión de este dispositivo sin avisar al servidor (para borrar la cuenta) */
+export function olvidarSesionLocal(): void {
+  guardar(null)
+}
+
 export async function salir(): Promise<void> {
   const s = sesion
   guardar(null)

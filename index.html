@@ -72,14 +72,7 @@
       @keyframes carga-barra { from { transform: translateX(-100%) } to { transform: translateX(250%) } }
       @media (prefers-reduced-motion: reduce) { #carga *, #carga { animation: none !important; transition: none !important; } .carga-der { transform: none; } }
     </style>
-    <script>
-      // Aplica el tema guardado antes de pintar nada (evita el destello blanco en modo oscuro)
-      try {
-        var t = JSON.parse(localStorage.getItem('splitwallet:ajustes') || '{}').tema || 'sistema'
-        var oscuro = t === 'oscuro' || (t === 'sistema' && matchMedia('(prefers-color-scheme: dark)').matches)
-        document.documentElement.dataset.theme = oscuro ? 'dark' : 'light'
-      } catch (e) {}
-    </script>
+    <script src="/tema.js"></script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

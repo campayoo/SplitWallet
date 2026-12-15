@@ -7,7 +7,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { LogOut, KeyRound, Settings, ChevronRight, Mail, ShieldCheck, Smartphone, Cloud, Camera, Users, QrCode, Wallet, Lock, RefreshCw, AlertCircle } from 'lucide-react'
+import { LogOut, Trash2, KeyRound, Settings, ChevronRight, Mail, ShieldCheck, Smartphone, Cloud, Camera, Users, QrCode, Wallet, Lock, RefreshCw, AlertCircle } from 'lucide-react'
 import { db } from '../../db'
 import { CabeceraPagina } from '../../components/layout/AppLayout'
 import { Avatar, Boton, Segmentado, Sheet } from '../../components/ui'
@@ -19,6 +19,7 @@ import { tomarErrorAcceso, cuentaDisponible, entrar, entrarConGoogle, registrar,
 import { PORTADAS, guardarPerfil, usePerfil, usePerfilesConocidos } from '../../lib/perfil'
 import { useAmigos, codigoBonito } from '../../lib/amigos'
 import { haceCuanto, sincronizar, useSync } from '../../lib/sync'
+import { borrarCuenta } from '../../lib/borrarCuenta'
 import { EditorFoto } from './EditorFoto'
 
 type Modo = 'entrar' | 'crear'
@@ -277,7 +278,7 @@ function CuentaIniciada({ proveedor, email }: { proveedor: string; email: string
   const [abierta, setAbierta] = useState(false)
   const [ocupado, setOcupado] = useState(false)
   const guardarContrasena = async () => {
-    if (contrasena.length < 6) return avisar('La contraseña debe tener al menos 6 caracteres')
+    if (contrasena.length < 8) return avisar('La contraseña debe tener al menos 8 caracteres')
     setOcupado(true)
     try {
       await cambiarContrasena(contrasena)
@@ -294,6 +295,25 @@ function CuentaIniciada({ proveedor, email }: { proveedor: string; email: string
     if (!(await confirmar({ titulo: 'Cerrar sesión', texto: 'Tus datos personales se quedan en este dispositivo. Los grupos de tus amigos dejarán de verse hasta que vuelvas a entrar.', confirmar: 'Cerrar sesión' }))) return
     await salir()
     avisar('Has cerrado sesión')
+  }
+  const borrar = async () => {
+    const ok = await confirmar({
+      titulo: '¿Borrar tu cuenta?',
+      texto:
+        'Se borran para siempre tu perfil, tu foto, tus amistades y la copia en la nube de tus datos personales. Los grupos donde hay más gente pasan a otra persona y los gastos que apuntaste en ellos se quedan para que les cuadren las cuentas. Lo que tienes en este dispositivo no se toca. No se puede deshacer.',
+      confirmar: 'Borrar cuenta',
+      peligro: true,
+    })
+    if (!ok) return
+    setOcupado(true)
+    try {
+      await borrarCuenta()
+      avisar('Tu cuenta se ha borrado')
+    } catch (e) {
+      avisar((e as Error).message || 'No se ha podido borrar la cuenta')
+    } finally {
+      setOcupado(false)
+    }
   }
   return (
     <section className="space-y-3">
@@ -323,6 +343,9 @@ function CuentaIniciada({ proveedor, email }: { proveedor: string; email: string
       <Boton variante="peligro" bloque onClick={cerrar}>
         <LogOut size={18} /> Cerrar sesión
       </Boton>
+      <button type="button" onClick={borrar} disabled={ocupado} className="flex items-center justify-center gap-2 mx-auto min-h-11 px-3 text-[14.5px] font-semibold disabled:opacity-45" style={{ color: 'var(--faint)' }}>
+        <Trash2 size={16} /> Borrar mi cuenta
+      </button>
     </section>
   )
 }
@@ -333,6 +356,7 @@ function Acceso() {
   const [email, setEmail] = useState('')
   const [contrasena, setContrasena] = useState('')
   const [ocupado, setOcupado] = useState(false)
+  const [acepto, setAcepto] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => {
     const mirar = () => {
@@ -355,8 +379,10 @@ function Acceso() {
     setError('')
     setInfo('')
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setError('Escribe un correo válido.')
-    if (contrasena.length < 6) return setError('La contraseña debe tener al menos 6 caracteres.')
+    if (modo === 'entrar' && contrasena.length < 6) return setError('La contraseña debe tener al menos 6 caracteres.')
+    if (modo === 'crear' && contrasena.length < 8) return setError('La contraseña debe tener al menos 8 caracteres.')
     if (modo === 'crear' && !nombre.trim()) return setError('Escribe tu nombre.')
+    if (modo === 'crear' && !acepto) return setError('Para crear la cuenta tienes que aceptar las condiciones y la política de privacidad.')
     setOcupado(true)
     try {
       if (modo === 'entrar') {
@@ -413,6 +439,22 @@ function Acceso() {
         {modo === 'crear' && <Entrada etiqueta="Nombre" valor={nombre} onCambio={setNombre} autocompletar="name" />}
         <Entrada etiqueta="Correo" valor={email} onCambio={setEmail} tipo="email" autocompletar="email" />
         <Entrada etiqueta="Contraseña" valor={contrasena} onCambio={setContrasena} tipo="password" autocompletar={modo === 'entrar' ? 'current-password' : 'new-password'} />
+        {modo === 'crear' && (
+          <label className="flex items-start gap-3 text-[14.5px] leading-snug cursor-pointer" style={{ color: 'var(--muted)' }}>
+            <input type="checkbox" checked={acepto} onChange={(e) => setAcepto(e.target.checked)} className="mt-0.5 w-5 h-5 shrink-0" style={{ accentColor: 'var(--in)' }} />
+            <span>
+              Tengo 14 años o más y acepto las{' '}
+              <a href="/privacidad#condiciones" className="underline font-semibold" style={{ color: 'var(--text)' }}>
+                condiciones
+              </a>{' '}
+              y la{' '}
+              <a href="/privacidad" className="underline font-semibold" style={{ color: 'var(--text)' }}>
+                política de privacidad
+              </a>
+              .
+            </span>
+          </label>
+        )}
         {error && (
           <p role="alert" className="text-[14.5px] font-semibold" style={{ color: 'var(--out)' }}>
             {error}
@@ -442,10 +484,15 @@ function Acceso() {
         )}
       </form>
       <p className="text-[14px] px-1" style={{ color: 'var(--faint)' }}>
-        Sin cuenta puedes usar la app igual: todo se guarda en este dispositivo.{' '}
+        Sin cuenta puedes usar la app igual: todo se guarda en este dispositivo. Si continúas con Google, aceptas las{' '}
+        <a href="/privacidad#condiciones" className="underline">
+          condiciones
+        </a>{' '}
+        y la{' '}
         <a href="/privacidad" className="underline">
-          Privacidad
+          política de privacidad
         </a>
+        .
       </p>
     </section>
   )
